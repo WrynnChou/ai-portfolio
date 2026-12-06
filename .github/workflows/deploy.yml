@@ -4,26 +4,53 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    # UTC. Beijing 23:27 and 23:53, with a next-morning repair run.
+    - cron: '27,53 15 * * 1-5'
+    - cron: '13 23 * * 1-5'
 
 permissions:
+  contents: read
   pages: write
   id-token: write
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      - name: Restore the last valid ETF snapshot
+        uses: actions/cache/restore@v4
+        with:
+          path: public/projects/etf-flow/data.js
+          key: etf-flow-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: etf-flow-v1-
+      - uses: actions/setup-python@v5
+        if: github.event_name != 'push'
+        with:
+          python-version: '3.12'
+      - name: Refresh ETF shares and NAV
+        if: github.event_name != 'push'
+        run: |
+          python -m pip install akshare==1.20.74
+          python scripts/update-etf-flow.py
       - uses: actions/setup-node@v4
         with:
           node-version: 20
           cache: npm
       - run: npm ci --no-audit --no-fund
       - run: npm run build
+      - name: Cache the verified ETF snapshot
+        if: github.event_name != 'push'
+        uses: actions/cache/save@v4
+        with:
+          path: public/projects/etf-flow/data.js
+          key: etf-flow-v1-${{ github.run_id }}-${{ github.run_attempt }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
@@ -37,3 +64,13 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+      - name: Verify published ETF dashboard
+        env:
+          PAGES_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          base="${PAGES_URL%/}"
+          curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 5 "$base/" -o /tmp/portfolio.html
+          curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 5 "$base/projects/etf-flow/index.html" -o /tmp/etf.html
+          curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 5 "$base/projects/etf-flow/data.js" -o /tmp/etf-data.js
+          grep -q '宽基资金观察' /tmp/etf.html
+          grep -q 'globalThis.etfSnapshot' /tmp/etf-data.js
