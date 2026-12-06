@@ -8,6 +8,7 @@
 
 | 项目 | 简介 | 项目目录 |
 | --- | --- | --- |
+| 宽基资金观察 | 四个宽基指数、11 只 ETF 的净申赎与 AI 解读 | [介绍与源码](public/projects/etf-flow/) |
 | 裂隙高塔 | 2D 横版高塔防守，逐层建造抵挡六波外星虫潮 | [介绍与源码](projects/rift-tower/) |
 | 涨水的钟楼 | 多人浏览器跑团，组队在洪水中救援 | [介绍与源码](projects/clocktower/) |
 | 青岛慢游 | 面向手机的七天家庭旅行手册，含大字版行程和离线阅读 | [介绍与源码](public/projects/qingdao-guide/) |
