@@ -90,3 +90,6 @@ main:has(#game:not([hidden])) header h1{font-size:clamp(1.15rem,2.4vw,1.8rem)}
 .dice-result{width:max-content;max-width:min(82vw,340px);padding:4px 12px;border:1px solid #ae9060;border-radius:7px;background:#211910f2;font-size:clamp(.82rem,2vw,1rem);text-align:center;box-shadow:0 5px 10px #0008}
 #roll[data-outcome=success] .dice-result{border-color:#9abe95;color:#dbf2cd}
 #roll[data-outcome=failure] .dice-result{border-color:#da9c7f;color:#ffcfbb}
+.dice-outcome{padding:3px 16px;border:1px solid;border-radius:999px;font-size:clamp(1rem,3vw,1.25rem);line-height:1.4;box-shadow:0 4px 10px #0008}
+#roll[data-outcome=success] .dice-outcome{color:#dcffc9;background:#244a29;border-color:#8cd682}
+#roll[data-outcome=failure] .dice-outcome{color:#ffe1db;background:#662721;border-color:#ff9383}

@@ -235,11 +235,12 @@ function displayDice(game){
       await throwDie(canvas,shadow,reduce);
       if(session!==diceSession)break;
       face.textContent=event.n;
-      detail.textContent=event.n+' + '+event.bonus+' = '+(event.n+event.bonus)+' / '+event.dc+' · '+(event.success?'成功':'失败');
+      detail.textContent=event.n+' + '+event.bonus+' = '+(event.n+event.bonus)+' / '+event.dc;
       panel.dataset.outcome=event.success?'success':'failure';
+      add(panel,'strong',event.success?'成功':'失败','dice-outcome');
       showAction(event,reduce);
-      // Leave a brief reading window, then clear the center of the board.
-      await new Promise(resolve=>setTimeout(resolve,session.queue.length?370:950));
+      // Even a burst of AI rolls leaves time to read each result.
+      await new Promise(resolve=>setTimeout(resolve,session.queue.length?950:1650));
     }
     if(session===diceSession)panel.hidden=true;
     session.playing=false;
