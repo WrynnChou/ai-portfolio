@@ -1,0 +1,108 @@
+"""Collect six trading sessions so the first visible session has a real baseline."""
+from datetime import date, datetime
+from decimal import Decimal
+from pathlib import Path
+from zoneinfo import ZoneInfo
+import json
+import time
+
+DATA = Path(__file__).resolve().parents[1] / 'public/projects/etf-flow/data.js'
+PREFIX = 'globalThis.etfSnapshot = '
+
+
+def fetch(call, **kwargs):
+    """Transient outages are common; a failed batch must never replace valid data."""
+    for attempt in range(3):
+        try:
+            frame = call(**kwargs)
+            if frame.empty:
+                raise ValueError(f'Empty response from {call.__name__} ({kwargs})')
+            return frame
+        except Exception:
+            if attempt == 2:
+                raise
+            time.sleep(3 * (attempt + 1))
+
+
+def decimal(value):
+    number = Decimal(str(value).replace(',', ''))
+    if not number.is_finite() or number <= 0:
+        raise ValueError(f'Invalid market value: {value}')
+    return number
+
+
+def trading_window(rows, today):
+    eligible = sorted({date.fromisoformat(str(row)[:10]) for row in rows if str(row)[:10] <= today.isoformat()})
+    if len(eligible) < 6:
+        raise ValueError('Trading calendar has fewer than six observations')
+    # A stale calendar must not silently pass as a holiday for an entire week.
+    if (today - eligible[-1]).days > 10:
+        raise ValueError(f'Trading calendar is stale: {eligible[-1]}')
+    return eligible[-6:]
+
+
+def build_snapshot(previous, sessions, share_rows, nav_rows):
+    dates = [day.isoformat() for day in sessions]
+    funds, market = [], {}
+    for group, name, code, *_ in previous['funds']:
+        # Missing any one fund or date aborts publication instead of treating it as zero.
+        shares = [decimal(share_rows[day, code]) for day in dates]
+        navs = [decimal(nav_rows[day, code]) for day in dates[1:]]
+        flows = []
+        market[code] = []
+        for before, after, nav in zip(shares, shares[1:], navs):
+            delta = after - before
+            flows.append(float(delta * nav / Decimal(100_000_000)))
+            market[code].append({'shares': float(after), 'delta': float(delta), 'nav': float(nav)})
+        funds.append([group, name, code, flows, float(shares[-1] / Decimal(100_000_000))])
+    return {'dates': dates[1:], 'funds': funds, 'market': market, 'source': '沪深交易所份额 / 天天基金净值'}
+
+
+def main():
+    import akshare as ak
+
+    today = datetime.now(ZoneInfo('Asia/Shanghai')).date()
+    previous = json.loads(DATA.read_text(encoding='utf-8').removeprefix(PREFIX).strip().removesuffix(';'))
+    calendar = fetch(ak.tool_trade_date_hist_sina)
+    sessions = trading_window(calendar['trade_date'], today)
+    latest = sessions[-1].isoformat()
+    if latest < previous['dates'][-1]:
+        raise ValueError('Trading calendar would roll back the published snapshot')
+    if 'market' in previous and latest == previous['dates'][-1]:
+        print(f'Already current: {latest}')
+        return
+
+    def compact(day):
+        return day.strftime('%Y%m%d')
+
+    start, end = compact(sessions[0]), compact(sessions[-1])
+    nav_start = compact(sessions[1])
+    sse_codes = {row[2] for row in previous['funds'] if not row[2].startswith('15')}
+    szse_codes = {row[2] for row in previous['funds'] if row[2].startswith('15')}
+    shares, navs = {}, {}
+    for day in sessions:
+        frame = fetch(ak.fund_etf_scale_sse, date=compact(day))
+        for record in frame.to_dict('records'):
+            code, observed = str(record['基金代码']), str(record['统计日期'])[:10]
+            if code in sse_codes and observed == day.isoformat():
+                # SSE scale is in ten thousand units; SZSE returns individual units.
+                shares[observed, code] = decimal(record['基金份额']) * 10000
+    frame = fetch(ak.fund_scale_daily_szse, start_date=start, end_date=end, symbol='ETF')
+    for record in frame.to_dict('records'):
+        code = str(record['基金代码'])
+        if code in szse_codes:
+            shares[str(record['日期'])[:10], code] = decimal(record['基金份额'])
+    for code in sorted(sse_codes | szse_codes):
+        frame = fetch(ak.fund_etf_fund_info_em, fund=code, start_date=nav_start, end_date=end)
+        for record in frame.to_dict('records'):
+            navs[str(record['净值日期'])[:10], code] = record['单位净值']
+
+    snapshot = build_snapshot(previous, sessions, shares, navs)
+    temporary = DATA.with_suffix('.tmp')
+    temporary.write_text(PREFIX + json.dumps(snapshot, ensure_ascii=False, indent=2) + ';\n', encoding='utf-8')
+    temporary.replace(DATA)
+    print(f'Collected {len(snapshot["funds"])} ETFs through {latest}')
+
+
+if __name__ == '__main__':
+    main()

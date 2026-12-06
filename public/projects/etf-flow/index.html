@@ -4,20 +4,28 @@
 :root{color-scheme:dark;--bg:#0c1317;--panel:#132024;--line:#293e40;--ink:#eff5ef;--muted:#a5b8b5;--up:#a9efb3;--down:#ffa698}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 65% 0,#193632 0,transparent 48%),var(--bg);font:16px/1.6 system-ui,"Microsoft YaHei",sans-serif;color:var(--ink)}a{color:var(--up)}header{border-bottom:1px solid var(--line)}nav,main,footer{max-width:1190px;margin:auto;padding:20px 24px}nav{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}nav a{color:var(--muted);margin-left:14px;text-decoration:none}main{padding-top:45px}h1{font-size:clamp(2.5rem,6vw,5.25rem);line-height:1;margin:.22em 0;letter-spacing:-.065em}h2,h3,p{margin:0 0 12px}h2{font-size:1.45rem}.muted,small{color:var(--muted)}small{font-size:.875rem}.hero{display:flex;align-items:end;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:27px}.eyebrow{color:var(--up);font-size:.875rem;letter-spacing:.12em}.controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}button,select{font:inherit;color:var(--ink);background:#1b2c2e;border:1px solid #435f5e;border-radius:8px;padding:7px 12px;cursor:pointer}button[aria-pressed=true]{background:var(--up);color:#102019;border-color:var(--up)}:focus-visible{outline:2px solid var(--up);outline-offset:3px}.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.card,.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:19px}.card strong{display:block;font:700 clamp(1.7rem,3vw,2.6rem)/1.4 ui-monospace,monospace;letter-spacing:-.055em}.pos{color:var(--up)}.neg{color:var(--down)}.split{display:grid;grid-template-columns:1.5fr 1fr;gap:14px;margin:15px 0 24px}.analysis{background:linear-gradient(135deg,#203631,#132024 70%)}.analysis h3{font-size:1.45rem;line-height:1.35}.plot{display:grid;gap:8px}.row{display:grid;grid-template-columns:84px 1fr 78px;align-items:center;gap:8px;font-size:.9rem}.axis{height:19px;position:relative;background:linear-gradient(90deg,transparent 49.7%,#63817c 50%,transparent 50.3%),repeating-linear-gradient(90deg,#233737 0 1px,transparent 1px 25%)}.bar{position:absolute;height:13px;top:3px;border-radius:3px;background:var(--up)}.bar.neg{background:var(--down)}.tablebox{overflow:auto;margin-top:10px}table{border-collapse:collapse;width:100%;min-width:690px;font-variant-numeric:tabular-nums}th,td{padding:10px;border-bottom:1px solid var(--line);text-align:right}th:first-child,td:first-child{text-align:left}td a{text-decoration:none;color:var(--ink)}.tablehead{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}.methods{margin-top:18px}details{padding:11px 0;border-top:1px solid var(--line)}summary{cursor:pointer;font-weight:650}details p{margin:9px 0;color:var(--muted)}footer{color:var(--muted);font-size:.875rem}@media(max-width:770px){.cards{grid-template-columns:repeat(2,1fr)}.split{grid-template-columns:1fr}main{padding-top:25px}}@media(max-width:420px){nav,main,footer{padding-left:14px;padding-right:14px}.card,.panel{padding:13px}}
 </style>
 <header><nav><strong>宽基资金观察</strong><div><a href="#details">ETF 明细</a><a href="#method">口径与来源</a></div></nav></header>
-<main><section class="hero"><div><div class="eyebrow">A 股 ETF / 2026.11.30 — 12.04</div><h1>宽基资金观察</h1><p class="muted">日度净申赎、五日累计与国家队入场线索</p></div><div class="controls"><label for="date">交易日</label><select id="date"></select></div></section>
+<main><section class="hero"><div><div class="eyebrow" id="range"></div><h1>宽基资金观察</h1><p class="muted">日度净申赎、五日累计与国家队入场线索</p></div><div class="controls"><label for="date">交易日</label><select id="date"></select></div></section>
 <section class="cards" id="cards" aria-label="四个指数的净申赎"></section>
 <div class="split"><section class="panel"><div class="tablehead"><h2 id="chart-title">指数净申赎</h2><div class="controls"><button id="day" aria-pressed="true">当日</button><button id="period" aria-pressed="false">截至当日累计</button></div></div><p class="muted">样本估算 · 亿元 · 中线为零</p><div id="plot" class="plot"></div></section>
 <section class="panel analysis" aria-live="polite"><div class="eyebrow">AI 解读</div><h3 id="verdict"></h3><p id="evidence"></p><small>资金身份未确认 · 规则辅助解读，观点随所选交易日变化。</small></section></div>
-<section id="details" class="panel"><div class="tablehead"><h2>ETF 净申赎明细</h2><div class="controls"><label for="filter">跟踪指数</label><select id="filter"></select></div></div><p class="muted">2026 年 11 月 30 日至 12 月 4 日 · 亿元；期末总份额为亿份。点击基金名称查看原始明细。</p><div class="tablebox" tabindex="0" aria-label="ETF五日净申赎明细，可横向滚动"><table id="ledger"></table></div></section>
+<section id="details" class="panel"><div class="tablehead"><h2>ETF 净申赎明细</h2><div class="controls"><label for="filter">跟踪指数</label><select id="filter"></select></div></div><p class="muted" id="details-range"></p><div class="tablebox" tabindex="0" aria-label="ETF五日净申赎明细，可横向滚动"><table id="ledger"></table></div></section>
+<section class="panel methods"><h2>所选交易日的份额与净值</h2><div class="tablebox"><table><thead><tr><th>基金</th><th>总份额（份）</th><th>日变化（亿份）</th><th>单位净值（元）</th></tr></thead><tbody id="market"><tr><td colspan="4">初始快照仅包含净申赎金额和期末总份额。完整日度份额与净值在首次自动采集成功后展示。</td></tr></tbody></table></div></section>
 <section id="method" class="panel methods"><h2>数据与判断口径</h2>
 <details open><summary>交易日收盘后怎么查</summary><p>等交易所公布清算后份额，再用当天总份额减去上一交易日份额。估算净申赎额＝份额差 × 当日单位净值。成交额反映交易活跃度，资产规模还会受净值涨跌影响。对照同指数多只产品，再看跨指数同步性、累计额和连续天数。</p><p>以 510300 为例，11/27 的 576.37 亿份为基准，接下来五天的总份额依次为 556.64、561.03、556.24、557.31、579.34 亿份，日变化为 −19.74、+4.39、−4.79、+1.07、+22.03 亿份。用原始精度计算，五天净增 2.97 亿份。<a href="https://www.sse.com.cn/assortment/fund/list/etfinfo/basic/index.shtml?FUNDID=510300">上交所 510300 数据</a></p></details>
 <details><summary>什么情况下可以确认国家队出手</summary><p>“国家队”通常指以中央汇金为代表的稳市机构。具名公告披露“已增持”可以确认披露范围内的买入。“拟增持”是计划。基金报告中的具名持有份额可验证两个期末之间的持仓变化，通常无法定位交易日。二级市场的份额转手可能完全不改变 ETF 总份额。</p><p><a href="https://www.csrc.gov.cn/shanxi/c106408/c7555954/content.shtml">2025 年汇金增持公开案例</a></p></details>
-<details><summary>快照范围与设计参考</summary><p>本版是截至 2026 年 12 月 4 日的 11 只基金、5 个交易日快照。ETF.run 提供逐日明细，上交所数据用于核对 510300。样本不覆盖指数下所有产品。AI 解读由 Codex 编写判断规则和措辞，浏览器按所选日期计算，无运行时模型调用或自动更新。</p><p>参考 <a href="https://qihan.ai/dashboard/national-team-etf/">Qihan 的分指数累计和信号日</a>、<a href="https://www.etf.run/data-services">ETF.run 的份额与净值字段</a>、<a href="https://etf.maomaoci-a.com/">具名持仓追踪的证据结构</a>。</p></details></section>
+<details><summary>快照范围与设计参考</summary><p>本版是11 只基金最近 5 个已取得完整数据的交易日。自动数据使用沪深交易所份额与天天基金单位净值。2026 年 12 月 4 日的初始快照取自 ETF.run。样本不覆盖指数下所有产品。AI 解读由 Codex 编写判断规则和措辞，浏览器按所选日期计算，无运行时模型调用。每个交易日收盘后由 GitHub Actions 更新，页面日期反映实际数据进度。</p><p>参考 <a href="https://qihan.ai/dashboard/national-team-etf/">Qihan 的分指数累计和信号日</a>、<a href="https://www.etf.run/data-services">ETF.run 的份额与净值字段</a>、<a href="https://etf.maomaoci-a.com/">具名持仓追踪的证据结构</a>。</p></details></section>
 </main><footer>宽基资金观察 · 公开数据研究 · 不构成投资建议</footer>
+<script src="./data.js"></script>
 <script>
 // ETF.run 已用原始份额差与单位净值估算金额。保留来源精度后再求和，避免先四舍五入。
-const funds=[["上证50","华夏上证50","510050",[-16.77,-0.50669,0.65439,6.55,-10.77],248.89],["上证50","易方达上证50","510100",[-1.19,0.131378,0.157545,-0.052389,-0.417672],9.23],["中证500","南方中证500","510500",[-25.17,-19.63,-15.12,-3.05,37.18],145.56],["中证500","易方达中证500","510580",[-0.306249,-0.577954,-0.08353,0.223488,1.01],13.83],["中证1000","南方中证1000","512100",[-14.53,7.56,14.31,12.18,-22.77],331.19],["中证1000","华夏中证1000","159845",[-4.47,-9.16,-7.71,-2.69,-7.61],28.38],["中证1000","广发中证1000","560010",[1.1,-5.48,-1.26,-0.42144,-2.13],28.67],["沪深300","华泰柏瑞沪深300","510300",[-82.74,18.27,-19.88,4.43,89.92],579.34],["沪深300","易方达沪深300","510310",[-5.54,-0.61861,22.24,0.687677,65.99],336.79],["沪深300","华夏沪深300","510330",[-5.04,-1.17,-0.506903,-1.63,-1.46],234.43],["沪深300","嘉实沪深300","159919",[-7.84,-0.156334,-2.22,0.894074,-2.88],212.89]];
-const days=['11/30','12/01','12/02','12/03','12/04'];
+const snapshot=globalThis.etfSnapshot;
+const {funds,dates}=snapshot;
+const days=dates.map(date=>date.slice(5).replace('-','/'));
+byRange();
+function byRange(){
+ document.getElementById('range').textContent='A 股 ETF / '+dates[0]+' — '+dates.at(-1);
+ document.getElementById('details-range').textContent=dates[0]+' 至 '+dates.at(-1)+' · '+snapshot.source+' · 金额为亿元，期末总份额为亿份。';
+}
 const indices=['沪深300','上证50','中证500','中证1000'];
 const sum=values=>values.reduce((total,value)=>total+value,0);
 const groups=Object.fromEntries(indices.map(index=>[index,days.map((_,day)=>sum(funds.filter(fund=>fund[0]===index).map(fund=>fund[3][day])))]));
@@ -25,8 +33,8 @@ const byId=id=>document.getElementById(id);
 const sign=value=>value>0?'pos':value<0?'neg':'';
 const format=value=>(value>0?'+':value<0?'−':'')+Math.abs(value).toFixed(2);
 let cumulative=false;
-byId('date').innerHTML=days.map((day,index)=>'<option value="'+index+'">2026 / '+day+'</option>').join('');
-byId('date').value='4';
+byId('date').innerHTML=days.map((day,index)=>'<option value="'+index+'">'+dates[index]+'</option>').join('');
+byId('date').value=String(days.length-1);
 byId('filter').innerHTML=['全部指数',...indices].map(name=>'<option>'+name+'</option>').join('');
 byId('filter').value='全部指数';
 function render(){
@@ -48,10 +56,16 @@ function render(){
  const positive=indices.filter(index=>groups[index][day]>0).sort((a,b)=>groups[b][day]-groups[a][day]);
  byId('verdict').textContent=positive.length===0?'四个指数样本均未出现净申购':positive.length===4?'四个宽基样本同步净申购':'净申购主要集中在'+positive[0];
  const five=groups['中证500'];
- const prior=sum(five.slice(0,day));
  byId('evidence').textContent=(positive.length?positive.map(index=>index+' '+format(groups[index][day])+' 亿元').join('，')+'。':'')+
- (day===4?'中证500前四天净赎回 '+Math.abs(prior).toFixed(2)+' 亿元，周五转正，五日累计仍为负。上证50和中证1000当日净赎回。':'中证500截至当日累计 '+format(tally('中证500'))+' 亿元，连续净申购 '+streak('中证500')+' 日。')+
+ ('中证500截至当日累计 '+format(tally('中证500'))+' 亿元，连续净申购 '+streak('中证500')+' 日。'+(five[day]>0&&streak('中证500')===1?' 当日由净赎回或持平转为净申购。':''))+
  ' 这些数据可以描述资金分布，确认汇金参与需具名披露。';
+ if(snapshot.market){
+  const marketRows=funds.filter(fund=>fund[0]===byId('filter').value||byId('filter').value==='全部指数');
+  byId('market').innerHTML=marketRows.map(fund=>{
+   const observation=snapshot.market[fund[2]][day];
+   return '<tr><td>'+fund[1]+' <small>'+fund[2]+'</small></td><td>'+observation.shares.toLocaleString('zh-CN')+'</td><td>'+format(observation.delta/1e8)+'</td><td>'+observation.nav.toFixed(4)+'</td></tr>';
+  }).join('');
+ }
  byId('day').setAttribute('aria-pressed',String(!cumulative));
  byId('period').setAttribute('aria-pressed',String(cumulative));
  renderTable(day);
@@ -67,7 +81,7 @@ function renderTable(day){
  }).join('')+'<tr><th scope="row">'+index+' 小计</th>'+groups[index].map(amount).join('')+amount(sum(groups[index]))+'<td>—</td></tr>').join('')+'</tbody>';
 }
 byId('date').onchange=render;
-byId('filter').onchange=()=>renderTable(Number(byId('date').value));
+byId('filter').onchange=render;
 byId('day').onclick=()=>{cumulative=false;render()};
 byId('period').onclick=()=>{cumulative=true;render()};
 render();
