@@ -254,6 +254,7 @@ function view(room,token) {
 }
 const boardAssets = new Map([
   ['/board.css',['./board.css','text/css; charset=utf-8']],
+  ['/pieces.png',['./pieces.png','image/png']],
   ['/board.png',['./board.png','image/png']]
 ].map(([path,[file,type]])=>[path,{type,bytes:readFileSync(new URL(file,import.meta.url))}]));
 const clients=new Map();

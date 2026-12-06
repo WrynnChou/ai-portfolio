@@ -22,10 +22,10 @@ button,input,select{font:inherit;border-radius:8px;border:1px solid #5b6d63;back
 </section>
 <section id="lobby" class="card" hidden></section>
 <section class="grid" id="game" hidden>
-<div><div class="card board-card"><p id="water" class="status"></p><div id="initiative" aria-label="先攻顺序"></div><div id="map" aria-label="钟楼棋盘"><canvas id="route-layer" aria-hidden="true"></canvas><div id="zones"></div><div id="roll" hidden aria-live="polite"></div></div><details id="routes"><summary>路线状态</summary><div id="route-list"></div></details></div>
-<div class="card"><h2>行动</h2><div id="turn"></div><div id="actions"></div></div></div>
-<div><div class="card"><h2>主持记录</h2><div id="log" class="log" tabindex="0"></div>
-<form id="chat" class="row"><input id="words" type="text" maxlength="300" placeholder="与队友商量，或描述你想做的事" aria-label="队伍发言"><button>发言</button><button id="ask" type="button" hidden>问主持人</button></form><div id="proposal" class="section" hidden></div></div>
+<div><div class="card board-card"><p id="water" class="status"></p><div id="initiative" aria-label="先攻顺序"></div><div id="map" aria-label="钟楼棋盘"><div class="scene-fx" aria-hidden="true"><div id="water-fx" class="water-fx"></div><i class="light"></i><i class="light"></i><i class="light"></i><i class="light"></i><div class="bell-shadow"></div><div class="bell-swing"></div></div><canvas id="route-layer" aria-hidden="true"></canvas><div id="zones"></div><div id="roll" hidden aria-live="polite"></div></div><details id="routes"><summary>路线状态</summary><div id="route-list"></div></details></div>
+<div class="card action-dock"><div id="turn"></div><div id="actions"></div></div></div>
+<div id="table-sidebar"><details class="card"><summary>主持记录</summary><div id="log" class="log" tabindex="0"></div>
+<form id="chat" class="row"><input id="words" type="text" maxlength="300" placeholder="与队友商量，或描述你想做的事" aria-label="队伍发言"><button>发言</button><button id="ask" type="button" hidden>问主持人</button></form><div id="proposal" class="section" hidden></div></details>
 <div class="card" id="results" hidden></div></div></section>
 </main>
 <script>
@@ -101,7 +101,7 @@ $('ask').onclick=async()=>{
 };
 // Scene percentages anchor controls to the artwork. The server supplies every route state.
 const spots={street:[24,87],gate:[41,76],stairs:[63,54],window:[32,46],bell:[69,35]};
-const colors={cen:'#376950',yue:'#355b85',luo:'#654d81',ning:'#8b6a40',club:'#883f36',blocker:'#883f36'};
+const spriteCells={cen:0,yue:1,luo:2,ning:3,club:4,blocker:5,child:6,worker:7};
 let mapGame;
 function drawRoutes(){
   if(!mapGame)return;
@@ -140,6 +140,7 @@ function drawRoutes(){
 new ResizeObserver(drawRoutes).observe($('map'));
 function renderBoard(g,pawns,p,current,canMove,areas){
   mapGame=g;
+  $('water-fx').classList.toggle('risen',g.water>=1);
   const queue=$('initiative');queue.replaceChildren();
   if(g.phase==='battle')for(const {id,score} of g.order){
     const actor=pawns[id];if(!actor)continue;
@@ -157,7 +158,10 @@ function renderBoard(g,pawns,p,current,canMove,areas){
     const pieces=add(zone,'div','','pieces');
     for(const t of Object.values(pawns).filter(x=>x.area===area&&!x.left)){
       const piece=add(pieces,'span',t.name.slice(0,1),'piece'+(t.id===current?' active':'')+(t.hp===0?' down':''));
-      piece.style.setProperty('--piece',colors[t.id]||'#66503b');
+      piece.dataset.piece=t.id;
+      const cell=spriteCells[t.id]??6;
+      piece.style.setProperty('--sprite-x',(cell%4)*100/3+'%');
+      piece.style.setProperty('--sprite-y',Math.floor(cell/4)*100+'%');
       const label=t.name+(t.hp===undefined?'':' · '+t.hp+'/'+t.max);
       piece.title=label;piece.setAttribute('role','img');piece.setAttribute('aria-label',label);
     }
@@ -171,8 +175,10 @@ function renderBoard(g,pawns,p,current,canMove,areas){
   roll.hidden=!result;
   if(result&&roll.dataset.result!==result){
     roll.dataset.result=result;roll.replaceChildren();
-    add(roll,'strong',result.match(/公开掷骰：(\d+)/)?.[1]||'D20','die');
-    add(roll,'span',result.replace('公开掷骰：',' · '));
+    const die=add(roll,'strong',result.match(/公开掷骰：(\d+)/)?.[1]||'D20','die');
+    if(animate)die.animate([{transform:'translateY(-14px) rotate(-35deg)'},{transform:'translateY(0) rotate(0)'}],{duration:310,easing:'ease-out'});
+    const detail=result.match(/公开掷骰：(.+)$/)?.[1];
+    add(roll,'span',detail||result);
   }
   drawRoutes();
 }
@@ -204,11 +210,7 @@ function render(){
   $('turn').textContent=ended?'冒险结束':battle?'当前行动：'+pawns[current].name+(myTurn?'（你）':'')+' · 移动 '+Number(g.move)+' / 1 · 主要行动 '+Number(g.action)+' / 1':'自由探索';
   const actions=$('actions');actions.replaceChildren();
   if(!ended&&myTurn&&p.hp>0){
-    const movement=add(actions,'div','','row section'), major=add(actions,'div','','row section');
-    for(const [a,b,dc] of g.routes){
-      const next=a===p.area?b:b===p.area?a:null;
-      if(next&&dc>=0) button(movement,'前往'+areas[next],()=>send('move',next),'',battle&&!g.move);
-    }
+    const major=add(actions,'div','','row section');
     const action=(label,kind,target)=>button(major,label,()=>send(kind,target),'',battle&&!g.action);
     if(!g.rope&&['window','bell'].includes(p.area))action('固定撤离绳','rope');
     if(p.area==='gate'&&!g.guard)action('请守卫接应','talk','guard');
