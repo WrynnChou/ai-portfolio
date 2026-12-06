@@ -30,12 +30,14 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: public/projects/etf-flow/data.js
-          key: etf-flow-v2-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: etf-flow-v2-
+          key: etf-flow-v3-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            etf-flow-v3-
+            etf-flow-v2-
       - name: Check whether initial live ETF data is needed
         id: etf-bootstrap
         run: |
-          if grep -q '"market":' public/projects/etf-flow/data.js; then
+          if grep -q '"history":' public/projects/etf-flow/data.js; then
             echo 'needed=false' >> "$GITHUB_OUTPUT"
           else
             echo 'needed=true' >> "$GITHUB_OUTPUT"
@@ -62,7 +64,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: public/projects/etf-flow/data.js
-          key: etf-flow-v2-${{ github.run_id }}-${{ github.run_attempt }}
+          key: etf-flow-v3-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Version the deployed ETF data asset
         id: etf-assets
         run: |
