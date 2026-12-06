@@ -15,20 +15,19 @@
 <div class="tablehead"><div><h2>宽基份额走势</h2><p class="muted">固定样本 ETF 的流通份额合计，单位为亿份。每日点位使用收盘后总份额。</p></div></div>
 <div class="controls trend-tools"><div class="controls" aria-label="趋势范围"><button type="button" data-range="7" aria-pressed="false">近 7 日</button><button type="button" data-range="14" aria-pressed="false">近 14 日</button><button type="button" data-range="30" aria-pressed="true">近 30 日</button></div>
 <form class="controls" id="trend-form"><label for="trend-days">自定义交易日</label><input id="trend-days" type="number" min="1" max="60" step="1" value="30" required><button type="submit">查看</button></form></div>
-<div class="controls"><label><input id="trend-matched" type="checkbox"> 仅显示下方汇金披露图对应的 4 只 ETF</label></div>
 <div id="trend-legend" class="trend-legend" aria-label="显示或隐藏曲线"></div>
 <canvas id="trend-canvas" class="trend-canvas" role="img" aria-label="四组样本 ETF 份额变化图，具体数值见下方数据表"></canvas>
 <p id="trend-range" class="muted"></p><p id="trend-readout" class="trend-readout"></p>
 <details><summary>查看趋势数值</summary><div class="tablebox" tabindex="0" aria-label="趋势数据表，可横向滚动"><table id="trend-table"></table></div></details>
 <p class="muted">份额合计只用于观察这组样本自身的变化。各基金每份净值不同，指数之间的份额高低不可直接当成资金规模比较。总份额也不提供汇金等机构的持有量。</p></section>
 <section id="huijin" class="panel trend">
-<div class="tablehead"><div><h2>中央汇金具名持仓</h2><p class="muted">每个宽基选一只与上方日线可直接对照的 ETF。报告期末持仓和总份额使用同一只基金、同一个日期。</p></div><label class="controls" for="holding-index">跟踪指数 <select id="holding-index"></select></label></div>
-<p id="holding-fund"></p>
+<div class="tablehead"><div><h2>中央汇金具名持仓</h2><p class="muted">覆盖上方日线的 11 只 ETF，按四个宽基指数分组。报告没有具名数值的地方留空；分组值同时标注可核实的产品覆盖数。</p></div><label class="controls" for="holding-index">跟踪指数 <select id="holding-index"></select></label></div>
+<p id="holding-fund"></p><p class="holding-note">2026 年公开资料截至三季报。中报的机构合计和季报中的匿名投资者编号均未计为汇金持仓。<a href="https://neris.csrc.gov.cn/falvfagui/rdqsHeader/mainbody?secFutrsLawId=b8783096f8fa49d2bab977fd46532cf8">证监会定期报告披露准则</a></p>
 <div class="holding-legend"><span><i class="dot" style="background:var(--up)"></i>汇金具名合计</span><span><i class="dot" style="background:#527574"></i>同期基金总份额</span><span><i class="dot" style="border:1px dashed #8ebdff"></i>最新基金总份额</span><small>单位为亿份，同一产品内共用刻度</small></div>
 <div class="holding-plot" id="holding-plot" aria-live="polite"></div>
 <p class="holding-note" id="holding-summary"></p>
 <details open><summary>核对持有人明细及报告原文</summary><div class="tablebox" tabindex="0" aria-label="汇金具名持仓明细，可横向滚动"><table id="holding-table"></table></div></details>
-<p class="muted">汇金具名合计包括中央汇金投资有限责任公司、中央汇金资产管理有限责任公司及报告明确列名的汇金资管单一资产管理计划。未列示的单一计划留空，报告期之间不推算持仓。最新日度总份额只反映基金规模，不能用来估算汇金当前持有多少。</p>
+<p class="muted">汇金具名合计包括中央汇金投资有限责任公司、中央汇金资产管理有限责任公司及报告明确列名的汇金资管单一资产管理计划。未列示的账户留空。历史回补期覆盖不同，跨期比较前请核对样本数。部分基金报告总份额含场外份额，和交易所日度上市份额存在口径差异。最新日度总份额只反映基金规模，不能用来估算汇金当前持有多少。</p>
 </section>
 <section id="details" class="panel"><div class="tablehead"><h2>ETF 净申赎明细</h2><div class="controls"><label for="filter">跟踪指数</label><select id="filter"></select></div></div><p class="muted" id="details-range"></p><div class="tablebox" tabindex="0" aria-label="ETF五日净申赎明细，可横向滚动"><table id="ledger"></table></div></section>
 <section class="panel methods"><h2>所选交易日的份额与净值</h2><div class="tablebox"><table><thead><tr><th>基金</th><th>总份额（份）</th><th>日变化（亿份）</th><th>单位净值（元）</th></tr></thead><tbody id="market"><tr><td colspan="4">初始快照仅包含净申赎金额和期末总份额。完整日度份额与净值在首次自动采集成功后展示。</td></tr></tbody></table></div></section>
@@ -109,41 +108,51 @@ byId('period').onclick=()=>{cumulative=true;render()};
 render();
 
 
-// Report date, total units, named Huijin Investment, named Huijin Asset Management,
-// explicitly named mandate (null if not listed), and original report. Store raw units.
-const holdingReports=[["沪深300","510300","华泰柏瑞沪深 300 ETF",[["2024-12-31",89386687690,35654598859,26621328344,null,"https://www.sse.com.cn/disclosure/fund/announcement/c/new/2025-03-31/510300_20250331_07Z1.pdf#page=72"],["2025-06-30",94042387690,35654598859,37858474974,null,"https://www.sse.com.cn/disclosure/fund/announcement/c/new/2025-08-30/510300_20250830_9SZQ.pdf"],["2025-12-31",88829587690,35654598859,37858474974,null,"https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-03-31/510300_20260331_W6CZ.pdf#page=75"]]],["上证50","510050","华夏上证 50 ETF",[["2024-12-31",55332666757,28791513899,11784827531,null,"https://static.cninfo.com.cn/finalpage/2025-03-31/1222963561.PDF#page=55"],["2025-06-30",58952466757,28791513899,19967517877,null,"https://www.sse.com.cn/disclosure/fund/announcement/c/new/2025-08-30/510050_20250830_PB5F.pdf#page=40"],["2025-12-31",56664666757,28791513899,19967517877,null,"https://fund.chinaamc.com/upload/resources/file/2026/03/31/307c51be27a94352a14dde5399c89a81.pdf#page=53"]]],["中证500","510500","南方中证 500 ETF",[["2024-12-31",17492568617,8235101633,2615889755,196478938,"https://www.sse.com.cn/disclosure/fund/announcement/c/new/2025-03-31/510500_20250331_RRCI.pdf#page=86"],["2025-06-30",19012168617,8235101633,5981977518,190080598,"https://www.sse.com.cn/disclosure/fund/announcement/c/new/2025-08-30/510500_20250830_XOCN.pdf#page=57"],["2025-12-31",19064568617,8235101633,5981977518,190080598,"https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-03-31/510500_20260331_Q394.pdf#page=90"]]],["中证1000","512100","南方中证 1000 ETF",[["2024-12-31",22253217646,8956692256,7557031966,null,"https://www.sse.com.cn/disclosure/fund/announcement/c/new/2025-03-31/512100_20250331_45MJ.pdf"],["2025-06-30",25343217646,8956692256,13212186794,null,"https://www.sse.com.cn/disclosure/fund/announcement/c/new/2025-08-30/512100_20250830_AYOJ.pdf#page=69"],["2025-12-31",25651217646,8956692256,13212186794,null,"https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-03-31/512100_20260331_H7TX.pdf#page=114"]]]];
-const reportNumber=value=>(value/1e8).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
+
+// Report records keep raw units. Null preserves an undisclosed or unverified value.
+const holdingReports=[["沪深300","510300","华泰柏瑞沪深 300 ETF",[["2024-12-31",89386687690,35654598859,26621328344,null,"https://www.sse.com.cn/disclosure/fund/announcement/c/new/2025-03-31/510300_20250331_07Z1.pdf#page=72"],["2025-06-30",94042387690,35654598859,37858474974,null,"https://www.sse.com.cn/disclosure/fund/announcement/c/new/2025-08-30/510300_20250830_9SZQ.pdf"],["2025-12-31",88829587690,35654598859,37858474974,null,"https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-03-31/510300_20260331_W6CZ.pdf#page=75"],["2026-06-30",18914887690,null,null,null,"https://pdf.dfcfw.com/pdf/H2_AN202608291828684524_1.pdf#page=60",null],["2026-09-30",null,null,null,null,null]]],["上证50","510050","华夏上证 50 ETF",[["2024-12-31",55332666757,28791513899,11784827531,null,"https://static.cninfo.com.cn/finalpage/2025-03-31/1222963561.PDF#page=55"],["2025-06-30",58952466757,28791513899,19967517877,null,"https://www.sse.com.cn/disclosure/fund/announcement/c/new/2025-08-30/510050_20250830_PB5F.pdf#page=40"],["2025-12-31",56664666757,28791513899,19967517877,null,"https://fund.chinaamc.com/upload/resources/file/2026/03/31/307c51be27a94352a14dde5399c89a81.pdf#page=53"],["2026-06-30",null,null,null,null,"https://pdf.dfcfw.com/pdf/H2_AN202608301828742424_1.pdf#page=47",null],["2026-09-30",6938766757,null,null,null,"https://dataclouds.cninfo.com.cn/sjother2/fund/2026/20261026/1af566669b456161971779d473d6c9b6.pdf"]]],["中证500","510500","南方中证 500 ETF",[["2024-12-31",17492568617,8235101633,2615889755,196478938,"https://www.sse.com.cn/disclosure/fund/announcement/c/new/2025-03-31/510500_20250331_RRCI.pdf#page=86"],["2025-06-30",19012168617,8235101633,5981977518,190080598,"https://www.sse.com.cn/disclosure/fund/announcement/c/new/2025-08-30/510500_20250830_XOCN.pdf#page=57"],["2025-12-31",19064568617,8235101633,5981977518,190080598,"https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-03-31/510500_20260331_Q394.pdf#page=90"],["2026-06-30",null,null,null,null,"https://pdf.dfcfw.com/pdf/H2_AN202608301828743003_1.pdf#page=62",null],["2026-09-30",5611368617,null,null,null,"https://dataclouds.cninfo.com.cn/sjother2/fund/2026/20261026/d792c41f2751310415558300f8abeff2.pdf"]]],["中证1000","512100","南方中证 1000 ETF",[["2024-12-31",22253217646,8956692256,7557031966,null,"https://www.sse.com.cn/disclosure/fund/announcement/c/new/2025-03-31/512100_20250331_45MJ.pdf"],["2025-06-30",25343217646,8956692256,13212186794,null,"https://www.sse.com.cn/disclosure/fund/announcement/c/new/2025-08-30/512100_20250830_AYOJ.pdf#page=69"],["2025-12-31",25651217646,8956692256,13212186794,null,"https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-03-31/512100_20260331_H7TX.pdf#page=114"],["2026-06-30",3077217646,null,null,null,"https://pdf.dfcfw.com/pdf/H2_AN202608301828742444_1.pdf#page=72",null],["2026-09-30",null,null,null,null,"https://www.southernfund.com/nfwebApi/DownLoader.java?fileName=%E5%8D%97%E6%96%B9%E4%B8%AD%E8%AF%811000%E4%BA%A4%E6%98%93%E5%9E%8B%E5%BC%80%E6%94%BE%E5%BC%8F%E6%8C%87%E6%95%B0%E8%AF%81%E5%88%B8%E6%8A%95%E8%B5%84%E5%9F%BA%E9%87%912026%E5%B9%B4%E7%AC%AC3%E5%AD%A3%E5%BA%A6%E6%8A%A5%E5%91%8A&filePath=%2Fmain%2Ffiles%2F2026%2F10%2F26%2F167232653789.pdf&utf8=1"]]],["沪深300","510310","易方达沪深 300 ETF",[["2025-12-31",65934431663,27355388757,28538696695,254000077,"https://pdf.dfcfw.com/pdf/H2_AN202603301820873936_1.pdf#page=75"],["2026-06-30",11644903922,null,null,null,"https://cdn.efunds.com.cn/owch/data/bulletin/20260831/%E6%98%93%E6%96%B9%E8%BE%BE%E6%B2%AA%E6%B7%B1300%E4%BA%A4%E6%98%93%E5%9E%8B%E5%BC%80%E6%94%BE%E5%BC%8F%E6%8C%87%E6%95%B0%E5%8F%91%E8%B5%B7%E5%BC%8F%E8%AF%81%E5%88%B8%E6%8A%95%E8%B5%84%E5%9F%BA%E9%87%912026%E5%B9%B4%E4%B8%AD%E6%9C%9F%E6%8A%A5%E5%91%8A.pdf#page=58",null],["2026-09-30",null,null,null,null,null]]],["沪深300","510330","华夏沪深 300 ETF",[["2025-12-31",47424849828,20937230572,21090791723,null,"https://pdf.dfcfw.com/pdf/H2_AN202603301820866235_1.pdf#page=68"],["2026-06-30",null,null,null,null,"https://pdf.dfcfw.com/pdf/H2_AN202608301828742580_1.pdf#page=60",null],["2026-09-30",8507049828,null,null,null,"https://accountquery.chinaamc.com/front/front/file/preview/8d2d29d1dd5227dc7a92f89a4203b709/%E5%8D%8E%E5%A4%8F%E6%B2%AA%E6%B7%B1300%E4%BA%A4%E6%98%93%E5%9E%8B%E5%BC%80%E6%94%BE%E5%BC%8F%E6%8C%87%E6%95%B0%E8%AF%81%E5%88%B8%E6%8A%95%E8%B5%84%E5%9F%BA%E9%87%912026%E5%B9%B4%E7%AC%AC3%E5%AD%A3%E5%BA%A6%E6%8A%A5%E5%91%8A.pdf"]]],["沪深300","159919","嘉实沪深 300 ETF",[["2025-12-31",40818816676,19543686916,15954808069,null,"https://pdf.dfcfw.com/pdf/H2_AN202603291820838477_1.pdf#page=66"],["2026-06-30",6939216676,null,null,null,"https://static.cninfo.com.cn/finalpage/2026-07-21/1225433397.PDF#page=2","https://pdf.dfcfw.com/pdf/H2_AN202608301828737312_1.pdf#page=52"],["2026-09-30",6866316676,null,null,null,"https://static.cninfo.com.cn/finalpage/2026-10-27/1225624302.PDF"]]],["上证50","510100","易方达上证 50 ETF",[["2025-12-31",1572806830,91758179,null,null,"https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-03-31/510100_20260331_AOFE.pdf#page=62"],["2026-06-30",1087706830,null,null,null,"https://notice.10jqka.com.cn/api/pdf/bcfa871d9e4092cd.pdf#page=14",null],["2026-09-30",null,null,null,null,null]]],["中证500","510580","易方达中证 500 ETF",[["2025-12-31",755768341,null,null,null,"https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-03-31/510580_20260331_L9DF.pdf#page=75"],["2026-06-30",917368341,null,null,null,"https://cdn.efunds.com.cn/owch/data/bulletin/20260831/%E6%98%93%E6%96%B9%E8%BE%BE%E4%B8%AD%E8%AF%81500%E4%BA%A4%E6%98%93%E5%9E%8B%E5%BC%80%E6%94%BE%E5%BC%8F%E6%8C%87%E6%95%B0%E8%AF%81%E5%88%B8%E6%8A%95%E8%B5%84%E5%9F%BA%E9%87%912026%E5%B9%B4%E4%B8%AD%E6%9C%9F%E6%8A%A5%E5%91%8A.pdf#page=59",null],["2026-09-30",null,null,null,null,null]]],["中证1000","159845","华夏中证 1000 ETF",[["2025-12-31",15932425606,4797801550,8928108730,null,"https://pdf.dfcfw.com/pdf/H2_AN202603301820873797_1.pdf#page=84"],["2026-06-30",1326425606,null,null,null,"https://static.cninfo.com.cn/finalpage/2026-08-31/1225528041.PDF#page=85",null],["2026-09-30",null,null,null,null,null]]],["中证1000","560010","广发中证 1000 ETF",[["2025-12-31",11484621726,3799915155,6749915042,null,"https://pdf.dfcfw.com/pdf/H2_AN202603291820839894_1.pdf#page=85"],["2026-06-30",2420621726,null,null,null,"https://pdf.dfcfw.com/pdf/H2_AN202608301828743216_1.pdf#page=68",null],["2026-09-30",2412621726,null,null,null,"https://dataclouds.cninfo.com.cn/sjother2/fund/2026/20261026/734816f18d2963997216992d94ab0615.pdf"]]]];
+const reportDates=['2024-12-31','2025-06-30','2025-12-31','2026-06-30','2026-09-30'];
+const reportNumber=value=>value===null?'—':(value/1e8).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const holdingShares=row=>{
+ const accounts=row.slice(2,5).filter(value=>value!==null);
+ return accounts.length?sum(accounts):null;
+};
 function initHoldings(){
  const picker=byId('holding-index');
- picker.innerHTML=holdingReports.map(([index])=>'<option value="'+index+'">'+index+'</option>').join('');
- picker.value=holdingReports[0][0];
- const named=([,,,asset,mandate])=>asset+(mandate??0);
+ picker.innerHTML=indices.map(index=>'<option>'+index+'</option>').join('');
+ picker.value=indices[0];
  function renderHolding(){
-  const [index,code,name,reports]=holdingReports.find(row=>row[0]===picker.value);
-  byId('holding-fund').textContent=index+' · '+name+'（'+code+'）';
-  const latestDate=dates.at(-1);
-  const latestTotal=snapshot.market?.[code]?.at(-1)?.shares??funds.find(row=>row[2]===code)[4]*1e8;
-  const max=Math.max(latestTotal,...reports.map(row=>row[1]));
-  const width=value=>100*value/max;
-  const totals=reports.map(row=>row[2]+named(row));
-  byId('holding-plot').innerHTML=reports.map((row,i)=>{
-   const [date,total]=row;
-   return '<div class="holding-row"><span>'+date+'</span><div class="holding-track" aria-hidden="true"><i class="holding-total" style="width:'+width(total)+'%"></i><i class="holding-named" style="width:'+width(totals[i])+'%"></i></div><span class="holding-label"><strong>'+reportNumber(totals[i])+'</strong> ／ '+reportNumber(total)+'</span></div>';
-  }).join('')+'<div class="holding-row"><span>'+latestDate+'</span><div class="holding-track" aria-hidden="true"><i class="holding-current" style="width:'+width(latestTotal)+'%"></i></div><span class="holding-label">持仓未核实 ／ '+reportNumber(latestTotal)+'</span></div>';
-  const change=(totals.at(-1)-totals[0])/1e8;
-  byId('holding-summary').textContent=reports[0][0]+' 至 '+reports.at(-1)[0]+'，该 ETF 已披露的汇金具名持仓变化为 '+format(change)+' 亿份。';
-  const cell=value=>'<td>'+(value===null?'—':reportNumber(value))+'</td>';
-  byId('holding-table').innerHTML='<thead><tr><th scope="col">报告期末</th><th scope="col">汇金投资</th><th scope="col">汇金资管</th><th scope="col">具名单一计划</th><th scope="col">具名合计</th><th scope="col">基金总份额</th><th scope="col">具名占比</th><th scope="col">报告原文</th></tr></thead><tbody>'+
-  reports.map((row,i)=>{
-   const [date,total,investment,asset,mandate,source]=row;
-   return '<tr><th scope="row">'+date+'</th>'+[investment,asset,mandate,totals[i],total].map(cell).join('')+'<td>'+(100*totals[i]/total).toFixed(2)+'%</td><td><a href="'+source+'">'+date.slice(0,4)+(date.endsWith('06-30')?' 中报':' 年报')+'</a></td></tr>';
-  }).join('')+'</tbody>';
+  const index=picker.value;
+  const members=holdingReports.filter(row=>row[0]===index);
+  byId('holding-fund').textContent=index+' · '+members.map(row=>row[2]+' '+row[1]).join('、');
+  const reportPeriods=reportDates.map(date=>{
+   const records=members.flatMap(member=>member[3].filter(row=>row[0]===date));
+   const known=records.map(holdingShares).filter(value=>value!==null);
+   const totals=records.map(row=>row[1]).filter(value=>value!==null);
+   return {date,named:known.length?sum(known):null,total:totals.length?sum(totals):null,namedCount:known.length,totalCount:totals.length};
+  });
+  const latest=sum(members.map(([,code])=>snapshot.market?.[code]?.at(-1)?.shares??funds.find(row=>row[2]===code)[4]*1e8));
+  const max=Math.max(1,latest,...reportPeriods.flatMap(row=>[row.total??0,row.named??0]));
+  const bar=(className,value)=>value===null?'':'<i class="'+className+'" style="width:'+(100*value/max)+'%"></i>';
+  const count=members.length;
+  byId('holding-plot').innerHTML=reportPeriods.map(row=>
+   '<div class="holding-row"><span>'+row.date+'</span><div class="holding-track" aria-hidden="true">'+bar('holding-total',row.total)+bar('holding-named',row.named)+'</div>'+
+   '<span class="holding-label"><strong>'+reportNumber(row.named)+'</strong> ／ '+reportNumber(row.total)+'<br><small>具名 '+row.namedCount+'/'+count+' · 总份额 '+row.totalCount+'/'+count+'</small></span></div>'
+  ).join('')+'<div class="holding-row"><span>'+dates.at(-1)+'</span><div class="holding-track" aria-hidden="true">'+bar('holding-current',latest)+'</div><span class="holding-label">— ／ '+reportNumber(latest)+'<br><small>最新日度总份额 · '+count+'/'+count+'</small></span></div>';
+  byId('holding-summary').textContent='分组数值只加总有来源的份额。覆盖数不足时显示已核实小计。空白表示没有可核实的具名数值或同期总份额。';
+  const cell=value=>'<td>'+reportNumber(value)+'</td>';
+  byId('holding-table').innerHTML='<thead><tr><th scope="col">ETF</th><th scope="col">报告期末</th><th scope="col">汇金投资</th><th scope="col">汇金资管</th><th scope="col">具名单一计划</th><th scope="col">具名合计</th><th scope="col">同期总份额</th><th scope="col">来源</th></tr></thead><tbody>'+
+  members.map(([,code,name,reports])=>reports.map(row=>{
+   const [date,total,investment,asset,mandate,source,extra]=row;
+   const label=date.endsWith('12-31')?'年报':date.endsWith('06-30')?'中报':'三季报';
+   const text=source?'<a href="'+source.replaceAll('&','&amp;')+'">'+label+'</a>':'<a href="https://fundf10.eastmoney.com/jjgg_'+code+'_3.html">报告索引</a>';
+   return '<tr><th scope="row">'+name+' <small>'+code+'</small></th><td>'+date+'</td>'+[investment,asset,mandate,holdingShares(row),total].map(cell).join('')+'<td>'+text+(extra?' · <a href="'+extra+'">份额核对</a>':'')+'</td></tr>';
+  }).join('')).join('')+'</tbody>';
  }
  picker.onchange=renderHolding;
  renderHolding();
 }
 initHoldings();
-
 function initTrend(){
  const seriesColors=['#a9efb3','#8ebdff','#ffc37f','#e6b1f3'];
  const history=snapshot.history;
@@ -155,17 +164,9 @@ function initTrend(){
  let hovered=null;
  const allDates=history?.dates ?? [];
  // Each line is a fixed-membership sum of raw fund units, then converted to 亿份.
- const matchedCodes=new Set(holdingReports.map(row=>row[1]));
- function buildSeries(fundList){
-  return Object.fromEntries(indices.map(index=>[index,allDates.map((_,day)=>sum(
-   fundList.filter(fund=>fund[0]===index).map(fund=>history.shares[fund[2]][day])
-  )/1e8)]));
- }
- let series=buildSeries(funds);
- byId('trend-matched').onchange=()=>{
-  series=buildSeries(byId('trend-matched').checked?funds.filter(fund=>matchedCodes.has(fund[2])):funds);
-  renderTrend();
- };
+ const series=Object.fromEntries(indices.map(index=>[index,allDates.map((_,day)=>sum(
+  funds.filter(fund=>fund[0]===index).map(fund=>history.shares[fund[2]][day])
+ )/1e8)]));
  const number=value=>value.toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
  const labels=()=>allDates.slice(-requested);
  function readout(point){
@@ -224,7 +225,7 @@ function initTrend(){
   const message=byId('trend-range');
   if(!dates.length){canvas.hidden=true;message.textContent='历史份额尚未发布，五日净申赎明细仍可查看。';return;}
   canvas.hidden=false;
-  message.textContent=dates[0]+' 至 '+dates.at(-1)+' · '+dates.length+' 个交易日 · '+(byId('trend-matched').checked?'4 只具名持仓对照样本':'11 只样本 ETF')+(dates.length<requested?'（当前可用历史不足所选范围）':'');
+  message.textContent=dates[0]+' 至 '+dates.at(-1)+' · '+dates.length+' 个交易日 · '+'11 只样本 ETF'+(dates.length<requested?'（当前可用历史不足所选范围）':'');
   const offset=allDates.length-dates.length;
   byId('trend-table').innerHTML='<thead><tr><th scope="col">交易日期</th>'+indices.map(index=>'<th scope="col">'+index+'</th>').join('')+'</tr></thead><tbody>'+dates.map((date,i)=>'<tr><th scope="row">'+date+'</th>'+indices.map(index=>'<td>'+number(series[index][offset+i])+'</td>').join('')+'</tr>').join('')+'</tbody>';
   readout(dates.length-1);draw();
