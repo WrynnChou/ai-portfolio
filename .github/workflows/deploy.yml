@@ -22,6 +22,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      data_hash: ${{ steps.etf-assets.outputs.data_hash }}
     steps:
       - uses: actions/checkout@v4
       - name: Restore the last valid ETF snapshot
@@ -61,6 +63,14 @@ jobs:
         with:
           path: public/projects/etf-flow/data.js
           key: etf-flow-v2-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Version the deployed ETF data asset
+        id: etf-assets
+        run: |
+          dir=dist/projects/etf-flow
+          hash=$(sha256sum "$dir/data.js" | cut -d' ' -f1)
+          cp "$dir/data.js" "$dir/data-$hash.js"
+          sed -i "s|src=\"./data.js\"|src=\"./data-$hash.js\"|" "$dir/index.html"
+          echo "data_hash=$hash" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
@@ -77,10 +87,12 @@ jobs:
       - name: Verify published ETF dashboard
         env:
           PAGES_URL: ${{ steps.deployment.outputs.page_url }}
+          DATA_HASH: ${{ needs.build.outputs.data_hash }}
         run: |
           base="${PAGES_URL%/}"
           curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 5 "$base/" -o /tmp/portfolio.html
           curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 5 "$base/projects/etf-flow/index.html" -o /tmp/etf.html
-          curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 5 "$base/projects/etf-flow/data.js" -o /tmp/etf-data.js
+          curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 5 "$base/projects/etf-flow/data-$DATA_HASH.js" -o /tmp/etf-data.js
+          echo "$DATA_HASH  /tmp/etf-data.js" | sha256sum --check
           grep -q '宽基资金观察' /tmp/etf.html
           grep -q 'globalThis.etfSnapshot' /tmp/etf-data.js
