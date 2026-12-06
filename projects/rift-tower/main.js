@@ -1,11 +1,13 @@
 import Phaser from 'phaser';
 import './style.css';
-import { build, costs, launch, MAX_ARMOR, MAX_FLOORS, MAX_WAVE, newRun, step } from './rules.js';
+import { createInspection, towerLayout } from './inspection.js';
+import { launch, MAX_ARMOR, MAX_FLOORS, MAX_WAVE, newRun, step } from './rules.js';
 
 const $ = id => document.getElementById(id);
-const actions = ['floor', 'turret', 'upgrade', 'repair'];
+
 const host = $('game');
 let run = newRun();
+const inspection = createInspection(host, () => run, updateHud);
 let previous = '';
 let paused = document.hidden;
 document.addEventListener('visibilitychange', () => { paused = document.hidden; });
@@ -14,39 +16,26 @@ function updateHud() {
   const key = [run.wave, run.phase, run.core, run.armor, run.parts, run.floors.join(',')].join('/');
   if (key === previous) return;
   previous = key;
-  // The command deck lives in the arena. Collapse its controls during combat
-  // while retaining the live armor readout in the same position.
   $('arena').dataset.phase = run.phase;
-  $('actions').hidden = run.phase !== 'build';
+  inspection.update();
   $('start').hidden = run.phase === 'fight';
-  $('mode').textContent = {build: '施工指令', fight: '防线监控', won: '任务完成', lost: '信号中断'}[run.phase];
+  $('mode').textContent = {build: 'X 光检修', fight: '防线监控', won: '任务完成', lost: '信号中断'}[run.phase];
   $('wave').textContent = '波次 ' + run.wave + ' / ' + MAX_WAVE;
   $('core').textContent = '核心 ' + run.core + '%';
   $('parts').textContent = '零件 ' + run.parts;
   $('status').textContent = {
-    build: '装甲 ' + run.armor + '/' + MAX_ARMOR + ' · 楼层 ' + run.floors.length + '/' + MAX_FLOORS,
+    build: '点击塔身虚线框 · 装甲 ' + run.armor + '/' + MAX_ARMOR + ' · 楼层 ' + run.floors.length + '/' + MAX_FLOORS,
     fight: '装甲 ' + run.armor + '/' + MAX_ARMOR,
     won: '防守成功 · 高塔撑过了全部虫潮',
     lost: '核心失守 · 虫群突破了高塔',
   }[run.phase];
-  const prices = costs(run);
-  const possible = {
-    floor: run.floors.length < MAX_FLOORS,
-    turret: run.floors.includes(0),
-    upgrade: run.floors.some(level => level > 0 && level < 3),
-    repair: run.armor < MAX_ARMOR,
-  };
-  for (const action of actions) {
-    $(action).querySelector('small').textContent = possible[action] ? prices[action] + ' 零件' : {
-      floor: '已到顶层', turret: '需要空楼层', upgrade: '已满级', repair: '装甲完好',
-    }[action];
-    $(action).disabled = run.phase !== 'build' || !possible[action] || run.parts < prices[action];
-  }
   $('start').disabled = run.phase === 'fight';
-  $('start-label').textContent = {build: run.wave ? '开始下一波' : '开始第一波', fight: '防守进行中', won: '再玩一局', lost: '重新建塔'}[run.phase];
+  $('start-label').textContent = {
+    build: run.wave ? '开始下一波' : '开始第一波',
+    fight: '防守进行中', won: '再玩一局', lost: '重新建塔',
+  }[run.phase];
 }
 
-for (const action of actions) $(action).onclick = () => { build(run, action); updateHud(); };
 $('start').onclick = () => {
   if (run.phase === 'won' || run.phase === 'lost') run = newRun();
   else launch(run);
@@ -76,6 +65,7 @@ class TowerScene extends Phaser.Scene {
     // instead of shrinking towers and tapping targets to a desktop thumbnail.
     const width = Math.round(510 * host.clientWidth / Math.max(1, host.clientHeight));
     this.scale.resize(width, 510);
+    inspection.positionMenu();
   }
 
   update(time, delta) {
@@ -91,16 +81,50 @@ class TowerScene extends Phaser.Scene {
     this.paint(time);
   }
 
+  drawInspection(g, cx, ground, story, rect, line) {
+    const height = run.floors.length * story;
+    const top = ground - height;
+    rect(0x142939, cx - 76, top - 1, 152, height + 28, .84);
+    rect(0x4a9cab, cx - 75, top, 2, height + 27, .8);
+    rect(0x4a9cab, cx + 73, top, 2, height + 27, .8);
+    line(0x3e7085, cx - 104, ground, cx + 104, ground);
+    rect(0x2b566c, cx - 88, ground + 25, 176, 3);
+    for (const [index, level] of run.floors.entries()) {
+      const y = ground - (index + 1) * story;
+      rect(0x28475c, cx - 75, y, 150, story, .45);
+      rect(0x6bb8bc, cx - 75, y, 150, 2, .55);
+      rect(0x275769, cx - 62, y + 8, 4, story - 13);
+      rect(0x275769, cx + 58, y + 8, 4, story - 13);
+      line(0x376475, cx - 55, y + 5, cx - 39, y + story - 4, 1);
+      line(0x376475, cx + 55, y + 5, cx + 39, y + story - 4, 1);
+      if (index === 0) {
+        g.fillStyle(0x5af2cf, .10).fillCircle(cx - 51, y + story/2, 16);
+        rect(0x63e3c7, cx - 56, y + story/2 - 8, 10, 16, .66);
+      }
+      if (level > 0) {
+        rect(0x6da8bb, cx - 84, y + story/2 - 3, 19, 5, .75);
+        rect(0x6da8bb, cx + 65, y + story/2 - 3, 19, 5, .75);
+      }
+    }
+    if (run.floors.length < MAX_FLOORS) {
+      line(0x537982, cx - 75, top - story + 9, cx - 75, top - 7, 1);
+      line(0x537982, cx + 75, top - story + 9, cx + 75, top - 7, 1);
+    }
+  }
+
   paint(time) {
     const g = this.ink;
     const width = this.scale.width;
     const cx = width / 2;
-    const ground = 448;
-    const story = Math.min(82, Math.floor(310 / Math.max(4, run.floors.length)));
+    const { ground, story } = towerLayout(run.floors.length);
     const reach = Math.max(140, cx - 8);
     const rect = (color, x, y, w, h, alpha = 1) => g.fillStyle(color, alpha).fillRect(Math.round(x), Math.round(y), w, h);
     const line = (color, x, y, x2, y2, size = 2) => g.lineStyle(size, color).lineBetween(x, y, x2, y2);
     g.clear();
+    if (run.phase === 'build') {
+      this.drawInspection(g, cx, ground, story, rect, line);
+      return;
+    }
     // Keep the painted environment as a CSS layer behind this transparent
     // canvas. Simulation and foreground silhouettes stay legible at any crop.
     const polygon = (color, points, alpha = 1) => {
@@ -195,17 +219,6 @@ class TowerScene extends Phaser.Scene {
       }
       if (level) for (const side of [-1, 1]) turret(cx + side * 62, (i ? y + 38 : ground - 14), side, level);
     });
-
-    const top = ground - run.floors.length * story;
-    if (run.phase === 'build' && run.floors.length < MAX_FLOORS) {
-      const y = top - story;
-      rect(0x31978f, cx - 54, y, 108, story, .16);
-      for (let x = cx - 54; x < cx + 54; x += 10) rect(0x65edcd, x, y, 6, 2);
-      for (const x of [cx - 54, cx + 52]) for (let j = 0; j < story; j += 9) rect(0x65edcd, x, y + j, 2, 5);
-      line(0x65edcd, cx, y + 36, cx, y + 14, 4);
-      line(0x65edcd, cx, y + 14, cx - 7, y + 21, 4);
-      line(0x65edcd, cx, y + 14, cx + 7, y + 21, 4);
-    }
 
     const enemyX = (side, distance) => cx + side * Math.max(66, distance * reach);
     for (const e of run.enemies) {

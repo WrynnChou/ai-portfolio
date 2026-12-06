@@ -7,7 +7,17 @@
 <main>
 
 <section id="arena" aria-label="裂隙高塔战场">
-<div id="game"></div>
+<div id="game">
+  <div id="inspection" hidden>
+    <div id="slots" role="group" aria-label="塔身检修槽位"></div>
+    <div id="slot-menu" aria-labelledby="slot-title" role="group" hidden>
+      <button id="slot-close" type="button" aria-label="关闭槽位选项">×</button>
+      <h2 id="slot-title"></h2>
+      <button id="slot-action" type="button" hidden></button>
+      <p id="slot-detail"></p>
+    </div>
+  </div>
+</div>
 <div id="hud">
   <h1><i aria-hidden="true"></i>裂隙高塔</h1>
   <div id="readouts"><span id="wave"></span><span id="core"></span><span id="parts"></span></div>
@@ -15,12 +25,6 @@
 </div>
 <section id="controls" aria-label="高塔指令">
 <div class="deck-bar"><strong id="mode"></strong><p id="status" aria-live="polite"></p></div>
-<div id="actions">
-<button id="floor"><span class="action-icon" aria-hidden="true"></span><span>加建一层<small></small></span></button>
-<button id="turret"><span class="action-icon" aria-hidden="true"></span><span>加装炮塔<small></small></span></button>
-<button id="upgrade"><span class="action-icon" aria-hidden="true"></span><span>升级火力<small></small></span></button>
-<button id="repair"><span class="action-icon" aria-hidden="true"></span><span>修复装甲<small></small></span></button>
-</div>
 <button id="start"><span id="start-label"></span></button>
 </section>
 </section>

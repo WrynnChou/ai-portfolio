@@ -18,15 +18,15 @@ export const costs = run => ({
 
 // Ground armor is shared across the two approaches. Air collisions bypass it;
 // adding a level opens another weapon slot and extends the air approach upward.
-export function build(run, action) {
+export function build(run, action, floorIndex) {
   if (run.phase !== 'build') return false;
   const cost = costs(run)[action];
-  if (run.parts < cost) return false;
-  const empty = run.floors.indexOf(0);
-  const upgrade = run.floors.findIndex(level => level > 0 && level < 3);
+  if (!Number.isFinite(cost) || run.parts < cost) return false;
+  const empty = floorIndex ?? run.floors.indexOf(0);
+  const upgrade = floorIndex ?? run.floors.findIndex(level => level > 0 && level < 3);
   if (action === 'floor' && run.floors.length < MAX_FLOORS) run.floors.push(0);
-  else if (action === 'turret' && empty >= 0) run.floors[empty] = 1;
-  else if (action === 'upgrade' && upgrade >= 0) run.floors[upgrade]++;
+  else if (action === 'turret' && run.floors[empty] === 0) run.floors[empty] = 1;
+  else if (action === 'upgrade' && run.floors[upgrade] > 0 && run.floors[upgrade] < 3) run.floors[upgrade]++;
   else if (action === 'repair' && run.armor < MAX_ARMOR) run.armor = Math.min(MAX_ARMOR, run.armor + 32);
   else return false;
   run.parts -= cost;

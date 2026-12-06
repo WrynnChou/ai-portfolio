@@ -24,37 +24,10 @@ canvas { display: block; width: 100% !important; height: 100% !important; image-
 .deck-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 10px; min-height: 36px; color: #d8cdeb; font-size: 12px; font-variant-numeric: tabular-nums }
 .deck-bar strong { padding-left: 13px; position: relative; color: #8df6e4; letter-spacing: .11em }
 .deck-bar strong::before { content: ''; width: 6px; height: 6px; position: absolute; left: 0; top: 50%; transform: translateY(-50%); background: currentColor; box-shadow: 0 0 9px currentColor }
-#actions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px }
 button { font: inherit; font-weight: 700; min-height: 44px; color: #f2eeff; background: #24213a; border: 1px solid #74648e; border-bottom-width: 3px; border-radius: 3px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; padding: 5px 6px }
 button:hover:not(:disabled) { background: #45365e }
 button:focus-visible { outline: 2px solid #65fbe1; outline-offset: 2px }
 button:disabled { color: #bdb3d1; border-color: #5b526d; cursor: default }
-#actions button {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 8px;
-  text-align: left;
-  padding-inline: 9px;
-  background: linear-gradient(145deg,#372a3c,#251e2c);
-  border-color: #725965;
-  line-height: 1.2;
-}
-#actions button:not(:disabled):hover { background: #4c3648 }
-#actions button:disabled { background: #251e2b; color: #c2aebf; border-color: #56434f }
-.action-icon {
-  display: grid;
-  place-items: center;
-  min-width: 25px;
-  height: 26px;
-  color: #7bd9bb;
-  background: #211b28;
-  border: 1px solid #654a59;
-  font-size: 16px;
-}
-button:disabled .action-icon { color: #b197aa }
-#actions button:not(:disabled) { border-left: 2px solid #b992b9 }
-#actions #floor:not(:disabled), #actions #repair:not(:disabled) { border-left-color: #6ae4d7 }
 small { display: block; color: #c7b9da; font-size: 11px; margin-top: 2px }
 #start { margin-top: 7px; width: 100%; background: #efbc84; color: #301e21; border-color: #ffe0ac #c78e69 #975f51; letter-spacing: .07em }
 #start:hover:not(:disabled) { background: #ffd1a0 }
@@ -72,7 +45,6 @@ small { display: block; color: #c7b9da; font-size: 11px; margin-top: 2px }
 #readouts { gap: 3px }
   #readouts span { padding-inline: 4px }
   #home { min-width: 44px; min-height: 44px }
-  #actions { grid-template-columns: repeat(2, minmax(0, 1fr)) }
   #controls { padding-bottom: max(8px, env(safe-area-inset-bottom)) }
   #arena[data-phase=fight] #controls { padding-bottom: env(safe-area-inset-bottom) }
 }
@@ -81,56 +53,6 @@ small { display: block; color: #c7b9da; font-size: 11px; margin-top: 2px }
   #start { display: block; width: min(100%, 310px); margin-left: auto }
 }
 
-/* Recessed controls form part of the command console. Shaped pictograms
-   share the same pixel vocabulary as the equipment on each floor. */
-#actions { gap: 6px }
-#actions button {
-  position: relative;
-  gap: 8px;
-  min-height: 52px;
-  border: 1px solid #876879;
-  border-bottom: 3px solid #130f19;
-  border-radius: 2px 8px 2px 2px;
-  background: linear-gradient(#392d3b 0 3px, #29212e 3px 100%);
-  box-shadow: inset 0 0 0 1px #201a26;
-  padding: 5px 13px 5px 6px;
-  font-size: 13px;
-}
-#actions button:not(:disabled)::after {
-  content: '';
-  position: absolute;
-  right: 5px;
-  top: 7px;
-  width: 4px;
-  height: 4px;
-  background: #77c7ad;
-  box-shadow: 0 0 7px #81d6b188;
-}
-#actions button:disabled {
-  color: #bca9ba;
-  border-color: #594553 #594553 #1a131f;
-  background: #211a26;
-}
-#actions small { color: #d4b382; font-size: 10px; font-weight: 600 }
-#actions button:disabled small { color: #ac9aad }
-.action-icon {
-  width: 31px;
-  min-width: 31px;
-  height: 32px;
-  border: 1px solid #564653;
-  background: radial-gradient(ellipse at bottom, #514457 0%, #1a1721 85%);
-}
-.action-icon::before {
-  content: '';
-  width: 22px;
-  height: 22px;
-  background: linear-gradient(#d4f2dd 26%, #86c8b2 27% 61%, #487b72 62%);
-}
-#floor .action-icon::before { clip-path: polygon(50% 4%,96% 27%,96% 37%,50% 58%,4% 37%,4% 27%,50% 4%,50% 16%,18% 32%,50% 46%,82% 32%,50% 16%,50% 4%,50% 64%,96% 43%,96% 55%,50% 76%,4% 55%,4% 43%,50% 64%,50% 83%,96% 62%,96% 74%,50% 95%,4% 74%,4% 62%,50% 83%) }
-#turret .action-icon::before { clip-path: polygon(24% 25%,62% 25%,62% 35%,96% 35%,96% 51%,62% 51%,62% 64%,53% 64%,53% 75%,79% 75%,79% 90%,13% 90%,13% 75%,35% 75%,35% 62%,15% 62%,15% 39%) }
-#upgrade .action-icon::before { clip-path: polygon(50% 4%,87% 42%,65% 42%,65% 67%,35% 67%,35% 42%,13% 42%,50% 4%,50% 78%,65% 78%,65% 92%,35% 92%,35% 78%,50% 78%) }
-#repair .action-icon::before { clip-path: polygon(33% 9%,67% 9%,67% 33%,91% 33%,91% 67%,67% 67%,67% 91%,33% 91%,33% 67%,9% 67%,9% 33%,33% 33%) }
-button:disabled .action-icon::before { background: linear-gradient(#b3a4b4,#746274) }
 #start {
   display: flex;
   align-items: center;
@@ -153,4 +75,64 @@ button:disabled .action-icon::before { background: linear-gradient(#b3a4b4,#7462
 }
 @media (hover: hover) {
   #start:hover:not(:disabled) { background: #795338; color: #fff0d1 }
+}
+
+#game { position: relative }
+#hud { z-index: 3 }
+#controls { z-index: 2 }
+#arena[data-phase=build] #game {
+  background:
+    radial-gradient(ellipse at 50% 52%, #2244528c, transparent 64%),
+    repeating-linear-gradient(0deg, #4ab9b51c 0 1px, transparent 1px 28px),
+    repeating-linear-gradient(90deg, #4ab9b51c 0 1px, transparent 1px 28px),
+    #101e2d;
+}
+#arena[data-phase=build] #controls {
+  margin-top: 0;
+  background: #142333;
+  border-top-color: #3b6570;
+  box-shadow: none;
+}
+#inspection { position: absolute; inset: 0; z-index: 2; pointer-events: none }
+.tower-slot {
+  position: absolute;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  min-width: 94px;
+  min-height: 44px;
+  background: #172b3be8;
+  border: 1px dashed #84c5ca;
+  color: #cef3eb;
+  box-shadow: 0 0 0 3px #122634b0;
+  border-radius: 3px;
+  font-size: 12px;
+  letter-spacing: .04em;
+  pointer-events: auto;
+}
+.tower-slot[data-kind=empty] { color: #a1f6dd; border-color: #7ee3cc; background: #193b47e8 }
+.tower-slot[data-kind=armor] { color: #e3d7ae; border-color: #a49870 }
+.tower-slot:hover:not(:disabled), .tower-slot[aria-expanded=true] { background: #254e59; color: #f1fff9; border-color: #d9fff0 }
+.tower-slot[aria-expanded=true] { outline: 1px solid #81dfcf; outline-offset: 3px }
+#slot-menu {
+  position: absolute;
+  z-index: 1;
+  width: min(128px, calc(100% - 16px));
+  padding: 8px;
+  background: #182838;
+  border: 1px solid #79afbb;
+  border-left: 3px solid #70d6bc;
+  box-shadow: 0 8px 20px #06101bcc;
+  pointer-events: auto;
+}
+#slot-title { margin: 1px 20px 5px 0; color: #e3f7f0; font-size: 12px; line-height: 1.3 }
+#slot-detail { margin-top: 5px; color: #bacdd3; font-size: 11px; line-height: 1.4 }
+#slot-close { position: absolute; top: 0; right: 0; min-height: 27px; min-width: 27px; padding: 0; border: 0; background: transparent; color: #cae9eb; font-size: 17px }
+#slot-action { display: block; width: 100%; padding: 4px 5px; color: #eafdf5; background: #315d60; border-color: #76b0aa; line-height: 1.3; font-size: 12px }
+#slot-action:not(:disabled):hover { background: #3d7478 }
+#slot-action:disabled { color: #c2ccd3; background: #233746; border-color: #4c6570 }
+@media (min-width: 621px) {
+  #slot-menu { width: 170px }
+}
+@media (max-width: 370px) {
+  #status { font-size: 11px }
 }
