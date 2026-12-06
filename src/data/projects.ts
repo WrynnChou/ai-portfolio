@@ -36,7 +36,7 @@ export const projects: Project[] = [
     cover: 'images/rift-tower-cover.png',
     tags: ['Phaser', '2D 横版', '塔防', '手机可玩'],
     features: [
-      '左右地面虫与飞行虫交替进攻',
+      '六种陆空虫群从左右进攻，首次遭遇解锁怪物图册',
       '波间进入 X 光检修，定向升级双束防空炮或地面溅射重炮',
       '桌面点击与手机触屏，六波可重玩的单局挑战',
     ],

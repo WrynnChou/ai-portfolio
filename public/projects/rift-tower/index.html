@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN">
-<script type="module" crossorigin src="./assets/index-BY-itZyQ.js"></script>
-<link rel="stylesheet" crossorigin href="./assets/index-CkAk8WCP.css">
+<script type="module" crossorigin src="./assets/index-C72IT1qx.js"></script>
+<link rel="stylesheet" crossorigin href="./assets/index-BTp3AwkJ.css">
 
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -78,6 +78,7 @@
 <div id="hud">
   <h1><i aria-hidden="true"></i>裂隙高塔</h1>
   <div id="readouts"><span id="wave"></span><span id="core"></span><span id="parts"></span></div>
+  <button id="atlas-button" type="button" aria-haspopup="dialog" aria-controls="atlas">图册</button>
   <button id="home" title="返回作品集" aria-label="返回作品集" hidden>↗</button>
 </div>
 <section id="controls" aria-label="高塔指令">
@@ -85,6 +86,14 @@
 <button id="start"><span id="start-label"></span></button>
 </section>
 </section>
+<div id="atlas-toast" role="status" hidden></div>
+<dialog id="atlas" aria-labelledby="atlas-title">
+  <header class="atlas-header">
+    <div><h2 id="atlas-title">怪物图册</h2><p id="atlas-count"></p></div>
+    <button id="atlas-close" type="button" aria-label="关闭怪物图册" autofocus>×</button>
+  </header>
+  <ul id="atlas-cards"></ul>
+</dialog>
 </main>
 <script>
   (() => {

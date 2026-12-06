@@ -1,3 +1,5 @@
+import { CREATURES, waveQueue } from './creatures.js';
+
 export const MAX_WAVE = 6;
 export const MAX_FLOORS = 6;
 export const MAX_ARMOR = 60;
@@ -16,7 +18,7 @@ function batteryProfile(branch, level, floor) {
 export function newRun() {
   return {
     wave: 0, armor: MAX_ARMOR, core: 100, parts: 40, phase: 'build',
-    floors: [1], weapons: [null], enemies: [], shots: [], queue: [], timer: 0,
+    floors: [1], weapons: [null], enemies: [], shots: [], queue: [], encountered: new Set(), timer: 0,
   };
 }
 
@@ -59,11 +61,7 @@ export function launch(run) {
   run.wave++;
   run.timer = 0;
   run.cooldowns = run.floors.map(() => 0);
-  run.queue = Array.from({ length: 6 + 4 * run.wave }, (_, i) => ({
-    time: i * Math.max(.27, .75 - .075 * run.wave),
-    side: (i + run.wave) % 2 ? -1 : 1,
-    air: run.wave > 1 && (i + run.wave) % (run.wave >= 4 ? 3 : 4) === 0,
-  }));
+  run.queue = waveQueue(run.wave);
   return true;
 }
 
@@ -71,9 +69,9 @@ export function step(run, dt) {
   if (run.phase !== 'fight') return;
   run.timer += dt;
   while (run.queue[0]?.time <= run.timer) {
-    const { side, air } = run.queue.shift();
-    const hp = (air ? 19 : 24) + 2 * run.wave * run.wave;
-    run.enemies.push({ side, air, hp, maxHp: hp, distance: 1.07, attack: 0 });
+    const { side, air, kind } = run.queue.shift();
+    const hp = Math.round(((air ? 19 : 24) + 2 * run.wave * run.wave) * CREATURES[kind].health);
+    run.enemies.push({ side, air, kind, hp, maxHp: hp, distance: 1.07, attack: 0 });
   }
   run.shots = run.shots.filter(shot => (shot.ttl -= dt) > 0);
 
@@ -111,13 +109,19 @@ export function step(run, dt) {
       run.parts += enemy.air ? 5 : 4;
       continue;
     }
-    const stop = enemy.air ? .16 : .21;
-    enemy.distance = Math.max(stop, enemy.distance - dt * (enemy.air ? .33 : .23));
-    if (enemy.distance > stop) continue;
+    const species = CREATURES[enemy.kind] ?? CREATURES[enemy.air ? 'scout' : 'crawler'];
+    enemy.distance = Math.max(species.reach, enemy.distance - dt * species.speed);
+    // Spawn starts beyond the field. Discover at the edge before the enemy can
+    // die to long-range fire, so encountering it does not depend on a kill.
+    if (enemy.kind && enemy.distance <= .97) run.encountered.add(enemy.kind);
+    if (enemy.distance > species.reach) continue;
     enemy.attack -= dt;
     if (enemy.attack > 0) continue;
-    enemy.attack = .85;
-    const damage = 3 + run.wave;
+    enemy.attack = species.interval;
+    const damage = Math.max(1, Math.round((3 + run.wave) * species.strike));
+    if (enemy.kind === 'spitter') {
+      run.shots.push({hostile: true, side: enemy.side, distance: enemy.distance, ttl: .24});
+    }
     if (!enemy.air && run.armor > 0) run.armor = Math.max(0, run.armor - damage);
     else run.core = Math.max(0, run.core - damage);
   }

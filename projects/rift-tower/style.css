@@ -146,3 +146,53 @@ small { display: block; color: #c7b9da; font-size: 11px; margin-top: 2px }
 #weapon-choices button small:not(.slot-price) { font-weight: 500; margin-top: 2px; font-size: 10px }
 .tower-slot[data-weapon=air] { color: #b8f9fb; border-color: #77cedc }
 .tower-slot[data-weapon=ground] { color: #ffdfaa; border-color: #d2a675 }
+
+#atlas-button {
+  pointer-events: auto; flex-shrink: 0; min-width: 52px; min-height: 38px;
+  font-size: 12px; white-space: nowrap; color: #f4dbb8; border-color: #8e7169;
+  background: #3b2c34;
+}
+#atlas-toast {
+  position: fixed; z-index: 5; top: max(60px, env(safe-area-inset-top)); left: 50%;
+  transform: translateX(-50%); max-width: calc(100vw - 24px); padding: 6px 10px;
+  border: 1px solid #96785f; background: #30262fee; color: #ffdfab;
+  font-size: 12px; text-align: center; pointer-events: none;
+}
+#atlas {
+  width: min(710px, calc(100% - 20px)); max-height: min(760px, 88dvh);
+  padding: 0; color: #f5eef6; background: #1e1927;
+  border: 1px solid #8b6d7e; box-shadow: 0 16px 55px #08060bd9;
+}
+#atlas::backdrop { background: #090810bd }
+.atlas-header {
+  position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between;
+  background: #292031; border-bottom: 1px solid #6c5265; padding: 10px 13px;
+}
+.atlas-header h2 { margin: 0; font-size: 21px; letter-spacing: .05em }
+#atlas-count { margin-top: 2px; color: #f2c891; font-size: 12px }
+#atlas-close { min-width: 44px; min-height: 44px; font-size: 21px }
+#atlas-cards { list-style: none; margin: 0; padding: 10px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px }
+.atlas-card {
+  display: grid; grid-template-columns: 72px minmax(0,1fr); align-items: center; gap: 8px;
+  min-height: 82px; padding: 7px; background: #302638; border: 1px solid #604b60;
+}
+.atlas-card[data-discovered=false] { background: #25212e; border-style: dashed; color: #b8aebd }
+.atlas-specimen {
+  display: grid; place-items: center; min-height: 54px; background: #181623;
+  border: 1px solid #57475e; color: #958299; font-size: 24px; font-weight: 700;
+}
+.atlas-specimen canvas { width: 68px !important; height: 48px !important }
+.atlas-card h3 { margin: 0; font-size: 15px; line-height: 1.35 }
+.atlas-habitat { display: inline-block; margin-left: 5px; color: #b3ede5; font-size: 10px; white-space: nowrap }
+.atlas-card p { margin: 3px 0 0; color: #cbbdcd; font-size: 12px; line-height: 1.4 }
+@media (max-width: 620px) {
+  #atlas-button { min-height: 44px; font-size: 11px; min-width: 50px; padding-inline: 3px }
+  #atlas-cards { grid-template-columns: minmax(0, 1fr) }
+}
+@media (max-width: 355px) {
+  #hud { gap: 3px }
+  #hud h1 { font-size: 12px }
+  #home { min-width: 33px }
+  #readouts { font-size: 10px }
+  #readouts span { padding-inline: 3px }
+}

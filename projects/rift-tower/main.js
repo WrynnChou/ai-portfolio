@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
 import './style.css';
+import { drawCreature } from './creature-art.js';
+import { createAtlas } from './atlas.js';
 import basinUrl from './art/ash-basin.png';
 import { createInspection, towerLayout } from './inspection.js';
 import { launch, MAX_ARMOR, MAX_FLOORS, MAX_WAVE, newRun, step } from './rules.js';
@@ -16,6 +18,7 @@ let firstFrame = true;
 
 const host = $('game');
 let run = newRun();
+const atlas = createAtlas();
 const inspection = createInspection(host, () => run, updateHud);
 let previous = '';
 let paused = document.hidden;
@@ -51,7 +54,7 @@ $('start').onclick = () => {
   updateHud();
 };
 document.addEventListener('keydown', event => {
-  if (!document.getElementById('boot').hidden) return;
+  if (!document.getElementById('boot').hidden || atlas.open) return;
   if (event.code === 'Enter' && !event.repeat && !event.target.closest?.('button, input, a')) $('start').click();
 });
 if (location.pathname.includes('/projects/rift-tower/')) {
@@ -100,7 +103,7 @@ class TowerScene extends Phaser.Scene {
   }
 
   update(time, delta) {
-    if (!paused) {
+    if (!paused && !atlas.open) {
       // Fixed updates keep enemy and turret timing independent of frame rate.
       this.simDebt += Math.min(delta, 100) / 1000;
       while (this.simDebt >= 1 / 60) {
@@ -109,6 +112,7 @@ class TowerScene extends Phaser.Scene {
       }
     }
     updateHud();
+    atlas.discover(run.encountered);
     this.paint(time);
     if (firstFrame) {
       firstFrame = false;
@@ -197,7 +201,7 @@ class TowerScene extends Phaser.Scene {
     const width = this.scale.width;
     const cx = width / 2;
     const { ground, story } = towerLayout(run.floors.length);
-    const reach = Math.max(140, cx - 8);
+    const reach = Math.max(1, cx - 8);
     const rect = (color, x, y, w, h, alpha = 1) => g.fillStyle(color, alpha).fillRect(Math.round(x), Math.round(y), w, h);
     const line = (color, x, y, x2, y2, size = 2) => g.lineStyle(size, color).lineBetween(x, y, x2, y2);
     g.clear();
@@ -305,28 +309,7 @@ class TowerScene extends Phaser.Scene {
     for (const e of run.enemies) {
       const x = enemyX(e.side, e.distance);
       const y = e.air ? airY + Math.round(4 * Math.sin(time / 110 + x)) : ground - 14;
-      const toward = -e.side;
-      const shell = (color, points, alpha = 1) => polygon(color, points.map(([dx,dy]) => [x+dx*toward, y+dy]), alpha);
-      if (e.air) {
-        const wing = Math.round(6 * Math.sin(time / 40 + x));
-        shell(0x9582bf, [[-7,0],[-16,-17+wing],[-8,-15+wing],[1,-4]], .8);
-        shell(0xc9b7ea, [[-5,-1],[-4,-21-wing],[7,-17-wing],[4,-6],[0,0]], .85);
-        shell(0xf6d9ff, [[-3,-5],[-2,-19-wing],[1,-15-wing]], .85);
-        line(0x894d9a, x-5*toward,y+2,x-14*toward,y+8,2);
-        shell(0x634165, [[-13,1],[-7,-5],[3,-5],[12,-2],[15,2],[6,5],[-8,5]]);
-        shell(0xd989ad, [[-9,-2],[-3,-6],[6,-5],[10,-1],[2,1]]);
-      } else {
-        const stride = Math.round(3 * Math.sin(time / 64 + x));
-        for (const offset of [-9,-2,7]) {
-          line(0x966080,x+offset,y+4,x+offset+stride+2,y+11,2);
-          line(0x603a58,x+offset+stride+2,y+11,x+offset+stride-2,y+12,2);
-        }
-        shell(0x4f304e, [[-18,5],[-13,-6],[-6,-11],[4,-10],[11,-5],[15,-4],[18,1],[14,6],[-7,7]]);
-        shell(0x9f557e, [[-15,-1],[-10,-8],[-4,-10],[3,-9],[10,-5],[5,-2],[-3,0]]);
-        shell(0xd58b98, [[-11,-7],[-4,-12],[-2,-10],[-5,-8]]);
-        shell(0x201825, [[14,2],[21,0],[18,4],[14,5]]);
-      }
-      rect(0xffbd96, x+toward*11-1, y-1, 3, 2);
+      drawCreature({rect, polygon, line}, e, x, y, time);
       if (e.hp < e.maxHp) {
         rect(0x3a2549, x - 10, y - 19, 20, 2);
         rect(0xf7a3d1, x - 10, y - 19, Math.max(1, Math.round(20 * e.hp / e.maxHp)), 2);
@@ -336,6 +319,13 @@ class TowerScene extends Phaser.Scene {
     for (const shot of run.phase === 'fight' ? run.shots : []) {
       const x = enemyX(shot.side, shot.distance);
       const y = shot.air ? airY : ground - 14;
+      if (shot.hostile) {
+        const hit = cx + 60 * shot.side;
+        line(0x6e995b, x, y-4, hit, ground-17, 4);
+        line(0xc6f29a, x, y-4, hit, ground-17, 2);
+        rect(0xaff190, hit-3, ground-18, 6, 3);
+        continue;
+      }
       const sx = cx + 79 * shot.side;
       const sy = shot.floor ? ground - (shot.floor + 1) * story + 33 : ground - 19;
       if (shot.branch === 'ground') {
