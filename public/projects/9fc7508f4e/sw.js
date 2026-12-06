@@ -14,7 +14,8 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      // 项目共用 GitHub Pages 域名，清理范围只包括北海道的旧缓存。
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('hokkaido-') && k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   )
 })

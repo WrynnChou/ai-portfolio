@@ -8,6 +8,7 @@
 
 | 项目 | 简介 | 项目目录 |
 | --- | --- | --- |
+| 青岛慢游 | 面向手机的七天家庭旅行手册，含大字版行程和离线阅读 | [介绍与源码](public/projects/qingdao-guide/) |
 | 北海道跨年之旅 | 手机随行旅行助手，支持行程、预算和离线查阅 | [介绍与部署文件](public/projects/9fc7508f4e/) |
 | 霓虹贪吃蛇 | 原生 JavaScript 和 Canvas 实现的闯关游戏 | [介绍与源码](public/projects/3fa7c2e91d/) |
 

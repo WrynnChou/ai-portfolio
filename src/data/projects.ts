@@ -15,6 +15,25 @@ export interface Project {
 
 export const projects: Project[] = [
   {
+    id: 'qingdao-guide',
+    title: '青岛慢游',
+    subtitle: '家庭旅行手册 · 手机网页 / PWA',
+    description:
+      '把七天青岛家庭旅行整理成手机上随手可查的攻略。为长辈独立出行的两天提供大字路线、可直接给司机看的地址和地图入口。',
+    cover: 'images/qingdao-cover.png',
+    tags: ['原生 HTML / CSS / JavaScript', 'PWA', '移动端优先'],
+    features: [
+      '按日查看老城、浮山湾、崂山等七天安排',
+      '周二博物馆和周三石老人行程各有大字版',
+      '沿途餐馆、推荐菜与地图入口集中查阅',
+      '安装后可离线查看行程正文和本地大字图',
+    ],
+    demoUrl: 'projects/qingdao-guide/index.html',
+    githubPath: 'public/projects/qingdao-guide',
+    status: '在线',
+    date: '2026.12',
+  },
+  {
     id: 'hokkaido-trip',
     title: '北海道跨年之旅',
     subtitle: '旅行随行 Web App · PWA',
