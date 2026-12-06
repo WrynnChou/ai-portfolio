@@ -1,8 +1,25 @@
+import { useState } from 'react'
 import Hero from '@/sections/Hero'
 import Projects from '@/sections/Projects'
 import Footer from '@/sections/Footer'
+import Gate from '@/sections/Gate'
+
+const GATE_KEY = 'portfolio-gate-v1'
 
 export default function Home() {
+  const [unlocked, setUnlocked] = useState(() => localStorage.getItem(GATE_KEY) === '1')
+
+  if (!unlocked) {
+    return (
+      <Gate
+        onUnlock={() => {
+          localStorage.setItem(GATE_KEY, '1')
+          setUnlocked(true)
+        }}
+      />
+    )
+  }
+
   return (
     <div className="min-h-screen bg-[#0b1020] font-sans text-slate-200 antialiased selection:bg-indigo-500/30">
       {/* 顶部细网格纹理 */}
