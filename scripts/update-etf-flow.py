@@ -63,7 +63,7 @@ def main():
 
     today = datetime.now(ZoneInfo('Asia/Shanghai')).date()
     previous = json.loads(DATA.read_text(encoding='utf-8').removeprefix(PREFIX).strip().removesuffix(';'))
-    calendar = fetch(ak.tool_trade_date_hist_sina)
+    calendar = fetch(ak.calendar_trade_date_hist_sina)
     sessions = trading_window(calendar['trade_date'], today)
     latest = sessions[-1].isoformat()
     if latest < previous['dates'][-1]:
