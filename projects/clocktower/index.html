@@ -103,6 +103,43 @@ $('ask').onclick=async()=>{
 const spots={street:[24,87],gate:[41,76],stairs:[63,54],window:[32,46],bell:[69,35]};
 const spriteCells={cen:0,yue:1,luo:2,ning:3,club:4,blocker:5,child:6,worker:7};
 let mapGame;
+let diceSession=null;
+function displayDice(game){
+  const panel=$('roll'),events=game.rolls||[];
+  const last=events.at(-1)?.id||0;
+  if(!diceSession||diceSession.room!==state.code||last<diceSession.last){
+    diceSession={room:state.code,last:0,queue:[],playing:false};
+    if(events.length>1)diceSession.last=events.at(-2).id;
+    panel.hidden=true;
+  }
+  const session=diceSession;
+  session.queue.push(...events.filter(event=>event.id>session.last));
+  session.last=last;
+  if(session.playing||!session.queue.length)return;
+  async function play(){
+    session.playing=true;
+    while(session===diceSession&&session.queue.length){
+      const event=session.queue.shift();
+      panel.hidden=false;panel.replaceChildren();
+      const face=add(panel,'strong','?', 'die');
+      face.setAttribute('aria-hidden','true');
+      const detail=add(panel,'span',event.name+'…');
+      if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+        const motion=face.animate([
+          {transform:'translate(-26px,-20px) rotate(-145deg) scale(.75)'},
+          {transform:'translate(4px,1px) rotate(18deg) scale(1.15)',offset:.72},
+          {transform:'translate(0,0) rotate(0) scale(1)'}
+        ],{duration:370,easing:'ease-out'});
+        await motion.finished.catch(()=>{});
+      }
+      face.textContent=event.n;
+      detail.textContent=event.n+' + '+event.bonus+' = '+(event.n+event.bonus)+' / '+event.dc+' · '+(event.success?'成功':'失败');
+      panel.dataset.outcome=event.success?'success':'failure';
+    }
+    session.playing=false;
+  }
+  void play();
+}
 function drawRoutes(){
   if(!mapGame)return;
   const {width:w,height:h}=$('map').getBoundingClientRect();
@@ -186,15 +223,7 @@ function renderBoard(g,pawns,p,current,canMove,areas){
         {duration:420,easing:'cubic-bezier(.2,.72,.2,1)'});
     }
   }
-  const roll=$('roll'), result=g.log.findLast(line=>line.includes('公开掷骰：'));
-  roll.hidden=!result;
-  if(result&&roll.dataset.result!==result){
-    roll.dataset.result=result;roll.replaceChildren();
-    const die=add(roll,'strong',result.match(/公开掷骰：(\d+)/)?.[1]||'D20','die');
-    if(animate)die.animate([{transform:'translateY(-14px) rotate(-35deg)'},{transform:'translateY(0) rotate(0)'}],{duration:310,easing:'ease-out'});
-    const detail=result.match(/公开掷骰：(.+)$/)?.[1];
-    add(roll,'span',detail||result);
-  }
+  displayDice(g);
   drawRoutes();
 }
 
@@ -222,15 +251,24 @@ function render(){
   $('ask').hidden=!state.ai||ended;
   $('chat').hidden=ended;
   $('water').textContent='洪水 '+g.water+' / 3 · '+state.water[g.water]+(battle?' · 第 '+g.round+' 轮':' · 耗时行动 '+g.effort+' / 2');
-  renderBoard(g,pawns,p,current,myTurn&&!ended&&p.hp>0&&(!battle||g.move),areas);
-  $('turn').textContent=ended?'冒险结束':battle?(myTurn?'你的回合 · 移动 '+Number(g.move)+' / 1 · 行动 '+Number(g.action)+' / 1':pawns[current].name+'行动中'):'自由探索';
+  const canAct=!battle||g.stamina>0;
+  renderBoard(g,pawns,p,current,myTurn&&!ended&&p.hp>0&&canAct,areas);
+  const turn=$('turn');
+  turn.textContent=ended?'冒险结束':battle?(myTurn?'你的回合':pawns[current].name+'行动中'):'自由探索';
+  if(battle){
+    const meter=add(turn,'span','','stamina-meter');
+    meter.setAttribute('role','img');
+    meter.setAttribute('aria-label','体力 '+g.stamina+' / '+g.maxStamina);
+    for(let i=0;i<g.maxStamina;i++)add(meter,'i','',i<g.stamina?'filled':'');
+    add(turn,'span',g.stamina+' / '+g.maxStamina);
+  }
   const actions=$('actions');actions.replaceChildren();
   if(!ended&&myTurn&&p.hp>0){
     const major=add(actions,'div','','row section');
-    const action=(label,kind,target)=>button(major,label,()=>send(kind,target),'',battle&&!g.action);
+    const action=(label,kind,target)=>button(major,label,()=>send(kind,target),'',!canAct);
     if(!g.rope&&['window','bell'].includes(p.area))action('固定撤离绳','rope');
     if(p.area==='gate'&&!g.guard)action('请守卫接应','talk','guard');
-    if(p.carry)button(major,'结束护送',()=>send('release'));
+    if(p.carry)action('结束护送','release');
     if(p.id==='luo'&&!p.spent){
       if(p.area==='gate'||p.area==='stairs')action('控水 · 下段','dry','lower');
       if(p.area==='stairs'||p.area==='bell')action('控水 · 上段','dry','upper');
