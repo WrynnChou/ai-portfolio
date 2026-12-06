@@ -14,12 +14,18 @@ function updateHud() {
   const key = [run.wave, run.phase, run.core, run.armor, run.parts, run.floors.join(',')].join('/');
   if (key === previous) return;
   previous = key;
+  // The command deck lives in the arena. Collapse its controls during combat
+  // while retaining the live armor readout in the same position.
+  $('arena').dataset.phase = run.phase;
+  $('actions').hidden = run.phase !== 'build';
+  $('start').hidden = run.phase === 'fight';
+  $('mode').textContent = {build: '施工指令', fight: '防线监控', won: '任务完成', lost: '信号中断'}[run.phase];
   $('wave').textContent = '波次 ' + run.wave + ' / ' + MAX_WAVE;
   $('core').textContent = '核心 ' + run.core + '%';
   $('parts').textContent = '零件 ' + run.parts;
   $('status').textContent = {
-    build: '备战 · 装甲 ' + run.armor + '/' + MAX_ARMOR + ' · 楼层 ' + run.floors.length + '/' + MAX_FLOORS,
-    fight: '交战中 · 装甲 ' + run.armor + '/' + MAX_ARMOR,
+    build: '装甲 ' + run.armor + '/' + MAX_ARMOR + ' · 楼层 ' + run.floors.length + '/' + MAX_FLOORS,
+    fight: '装甲 ' + run.armor + '/' + MAX_ARMOR,
     won: '防守成功 · 高塔撑过了全部虫潮',
     lost: '核心失守 · 虫群突破了高塔',
   }[run.phase];
@@ -47,7 +53,7 @@ $('start').onclick = () => {
   updateHud();
 };
 document.addEventListener('keydown', event => {
-  if (event.code === 'Enter' && !event.repeat && event.target === document.body) $('start').click();
+  if (event.code === 'Enter' && !event.repeat && !event.target.closest?.('button, input, a')) $('start').click();
 });
 if (location.pathname.includes('/projects/rift-tower/')) {
   $('home').hidden = false;
@@ -116,6 +122,11 @@ class TowerScene extends Phaser.Scene {
       rect(0x40394e, x, ground + 4 + x % 29, 10, 5);
       rect(0x493269, x + 9, ground + 18 + x % 13, 5, 13);
     }
+
+    // The core conduit extends beneath the ground into the command deck.
+    rect(0x171b2b, cx - 9, ground + 3, 18, 59);
+    rect(0x237f81, cx - 4, ground + 5, 8, 56);
+    rect(0x65ebd2, cx - 1, ground + 5, 2, 56, .45);
 
     const airY = ground - Math.max(96, (run.floors.length - .52) * story);
     for (const side of [-1, 1]) {

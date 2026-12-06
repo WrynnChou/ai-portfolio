@@ -5,13 +5,16 @@
 <meta name="theme-color" content="#111022">
 <title>裂隙高塔</title>
 <main>
-<header><div><h1>裂隙高塔</h1><p>左右虫潮 · 逐层筑塔</p></div><button id="home" title="返回作品集" hidden>作品集</button></header>
+
 <section id="arena" aria-label="裂隙高塔战场">
 <div id="game"></div>
-<div id="hud"><span id="wave"></span><span id="core"></span><span id="parts"></span></div>
-</section>
+<div id="hud">
+  <h1>裂隙高塔</h1>
+  <div id="readouts"><span id="wave"></span><span id="core"></span><span id="parts"></span></div>
+  <button id="home" title="返回作品集" aria-label="返回作品集" hidden>↗</button>
+</div>
 <section id="controls" aria-label="高塔指令">
-<p id="status" aria-live="polite"></p>
+<div class="deck-bar"><strong id="mode"></strong><p id="status" aria-live="polite"></p></div>
 <div id="actions">
 <button id="floor">加建一层<small></small></button>
 <button id="turret">加装炮塔<small></small></button>
@@ -20,7 +23,7 @@
 </div>
 <button id="start"></button>
 </section>
-<p class="hint">地面虫冲击塔基，飞行虫突袭高层。炮塔自动开火。<span> Enter 开战</span></p>
+</section>
 </main>
 <script type="module" src="/main.js"></script>
 </html>
