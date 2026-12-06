@@ -1,9 +1,18 @@
 import Phaser from 'phaser';
 import './style.css';
+import basinUrl from './art/ash-basin.png';
 import { createInspection, towerLayout } from './inspection.js';
 import { launch, MAX_ARMOR, MAX_FLOORS, MAX_WAVE, newRun, step } from './rules.js';
 
 const $ = id => document.getElementById(id);
+
+const boot = window.riftBoot;
+boot.preparing();
+const basin = new Image();
+basin.src = basinUrl;
+// A missing decorative image can use the arena's solid-color fallback.
+const artReady = basin.decode().catch(() => {});
+let firstFrame = true;
 
 const host = $('game');
 let run = newRun();
@@ -42,6 +51,7 @@ $('start').onclick = () => {
   updateHud();
 };
 document.addEventListener('keydown', event => {
+  if (!document.getElementById('boot').hidden) return;
   if (event.code === 'Enter' && !event.repeat && !event.target.closest?.('button, input, a')) $('start').click();
 });
 if (location.pathname.includes('/projects/rift-tower/')) {
@@ -100,6 +110,12 @@ class TowerScene extends Phaser.Scene {
     }
     updateHud();
     this.paint(time);
+    if (firstFrame) {
+      firstFrame = false;
+      // Phaser renders after update. The next animation frame confirms the
+      // canvas can be shown beneath the overlay.
+      requestAnimationFrame(() => { void artReady.then(() => boot.ready()); });
+    }
   }
 
   drawInspection(g, cx, ground, story, rect, line, polygon) {
