@@ -92,3 +92,19 @@ main:has(#game:not([hidden])) header h1{font-size:clamp(1.15rem,2.4vw,1.8rem)}
 .dice-outcome{padding:3px 16px;border:1px solid;border-radius:999px;font-size:clamp(1rem,3vw,1.25rem);line-height:1.4;box-shadow:0 4px 10px #0008}
 #roll[data-outcome=success] .dice-outcome{color:#dcffc9;background:#244a29;border-color:#8cd682}
 #roll[data-outcome=failure] .dice-outcome{color:#ffe1db;background:#662721;border-color:#ff9383}
+.skill-dock{display:grid;gap:5px}
+.skill-dock .row{justify-content:center}
+.skill-dock button{border-color:#b78b50;background:#4b3521;color:#ffe3a5}
+.skill-dock button:disabled{display:inline-block;opacity:.38}
+.skill-dock .skill-picked{outline:2px solid #edbd74;outline-offset:1px}
+.skill-targets{padding:4px 6px;border:1px solid #7b613b;border-radius:6px}
+.skill-targets small{padding:0 5px}
+.action-fx.pin{border-style:dotted;transform-origin:20% 50%}
+.action-fx.quick{border-style:double;box-shadow:0 0 16px var(--fx),inset 0 0 8px var(--fx)}
+.action-fx.bash{border-radius:18%;box-shadow:0 0 0 6px #ffc3734d,0 0 16px var(--fx)}
+.action-fx.ward{border-radius:24% 24% 50% 50%;border-width:3px}
+.action-fx.arc{border-style:dashed;text-shadow:2px 0 #7c55fd,-2px 0 #aaecff,0 0 12px #fff}
+.action-fx.tide{border-radius:48% 48% 26% 26%;border-top-width:6px}
+.action-fx.mend{border-style:dotted;background:#173b2de8}
+.action-fx.inspire{border-style:double;border-width:4px;background:#493324e8}
+.movement-trail{background:linear-gradient(90deg,transparent,var(--trail-color,#b3ead9))}

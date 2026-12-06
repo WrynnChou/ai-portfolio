@@ -24,6 +24,16 @@ const edges = [
 const water = ['水漫台阶','水涌进塔门','下段楼梯被淹','上段楼梯垮塌'];
 const die = () => randomInt(1,21);
 const MAX_STAMINA = 3;
+const skillbook = {
+  pin:{role:'cen',name:'钉足箭',cost:2,aim:'enemy',description:'2 伤害，限制目标下次移动'},
+  quick:{role:'cen',name:'飞索越险',cost:1,aim:'route',description:'移动检定 +5'},
+  bash:{role:'yue',name:'盾击',cost:2,aim:'enemy',description:'2 伤害，目标下次攻击 −2'},
+  ward:{role:'yue',name:'坚守',cost:1,aim:'ally',description:'替目标挡一次伤害，并减免 2'},
+  arc:{role:'luo',name:'雷光矢',cost:2,aim:'enemy',description:'3 伤害，可攻击相邻区域'},
+  tide:{role:'luo',name:'分潮',cost:1,aim:'stairs',description:'本轮压住相邻危险楼梯的水流'},
+  mend:{role:'ning',name:'战地包扎',cost:2,aim:'wounded',description:'恢复 4 生命，能救起倒地队友'},
+  inspire:{role:'ning',name:'稳住心神',cost:1,aim:'ally',description:'目标下次检定 +2'}
+};
 const insist = (okay, message) => { if (!okay) throw Error(message); };
 const alive = x => x.hp > 0 && !x.left;
 const identify = (g,id) => g.pawns[id] || g.enemies[id] || g.civilians[id];
@@ -56,6 +66,8 @@ function time(g) {
   if (++g.effort===2) { g.effort=0; advance(g); }
 }
 function roll(g,name,bonus,dc,effect) {
+  const actor=g.pawns[effect?.actor]||g.enemies[effect?.actor];
+  if(actor?.inspired){bonus+=2;actor.inspired=false;}
   const n=die();
   const success=n+bonus>=dc;
   // Each server roll has a sequence number, including identical consecutive rolls.
@@ -65,10 +77,10 @@ function roll(g,name,bonus,dc,effect) {
   return success;
 }
 function stamina(g) { return g.stamina??MAX_STAMINA; }
-function spend(g) {
+function spend(g,cost=1) {
   if(g.phase!=='battle')return;
-  insist(stamina(g)>0,'体力已用完，请结束回合');
-  g.stamina=stamina(g)-1;
+  insist(stamina(g)>=cost,'体力不足');
+  g.stamina=stamina(g)-cost;
 }
 function begin(g) {
   if (g.phase!=='explore' || !Object.values(g.enemies).some(alive)) return;
@@ -104,13 +116,17 @@ function check(g) {
     say(g,'冲突结束，恢复自由行动。仍可继续撤离。');
   }
 }
-function strike(g,a,b,bonus) {
+function strike(g,a,b,bonus,skill) {
   const defender=Object.values(g.pawns).find(p=>alive(p)&&p.protect===b.id&&p.area===b.area&&p!==b);
   const target=defender || b;
-  if(!roll(g,a.name+'攻击'+b.name,bonus,12,{kind:'attack',actor:a.id,area:a.area,target:target.id,targetArea:target.area}))return;
-  const damage=defender ? Math.max(0,a.damage-1) : a.damage;
-  if (defender) defender.protect=null;
+  const name=skill?skillbook[skill].name:'攻击';
+  if(!roll(g,a.name+name+b.name,bonus,12,{kind:skill||'attack',actor:a.id,area:a.area,target:target.id,targetArea:target.area}))return;
+  const hit=skill==='arc'?3:skill?2:a.damage;
+  const damage=defender?Math.max(0,hit-(defender.protectAmount??1)):hit;
+  if(defender){defender.protect=null;defender.protectAmount=null;}
   target.hp=Math.max(0,target.hp-damage);
+  if(target.hp&&skill==='pin')target.pinned=true;
+  if(target.hp&&skill==='bash')target.shaken=true;
   if (!target.hp && target.carry) target.carry=null;
   say(g,target.name+'受到 '+damage+' 点伤害'+(target.hp?'。':'，倒地。'));
 }
@@ -140,6 +156,8 @@ function settleSolo(g) {
   }
 }
 function enemyTurn(g,p) {
+  const pinned=p.pinned;
+  p.pinned=false;
   const players=Object.values(g.pawns).filter(alive);
   const target=players.find(x=>x.area===p.area);
   if(p.id==='blocker'&&p.area==='bell'&&players.some(x=>x.area==='stairs')&&(!target||g.round%2===1)){
@@ -149,13 +167,17 @@ function enemyTurn(g,p) {
     return;
   }
   p.block=false;
-  if(target){spend(g);strike(g,p,target,2);return;}
+  const attack=enemy=>{
+    spend(g);strike(g,p,enemy,p.shaken?0:2);p.shaken=false;
+  };
+  if(target){attack(target);return;}
+  if(pinned){say(g,p.name+'被钉足箭牵制，暂时无法追击。');return;}
   const nearby=players.find(x=>difficulty(g,edgeBetween(p.area,x.area))===0&&x.area!=='street');
   if(nearby){
     spend(g);
     if(roll(g,p.name+'追击',2,8,{kind:'move',actor:p.id,area:p.area,targetArea:nearby.area})){
       p.area=nearby.area; say(g,p.name+'追到'+areas[p.area]+'。');
-      spend(g);strike(g,p,nearby,2);
+      attack(nearby);
     }
   }else{
     p.left=true; say(g,p.name+'停止追赶。');
@@ -198,6 +220,58 @@ function makeGame(members,scenario,solo=false) {
     log:[trial?'断阶救援开始。孩子和钟楼工在钟室，外墙绳索已经固定。':'洪水漫过钟楼台阶。二楼有人求救，正门站着一名守卫，街边停着一辆推车。']
   };
 }
+function movement(g,p,destination) {
+  const edge=edgeBetween(p.area,destination),carry=identify(g,p.carry);
+  const help=Object.values(g.pawns).some(x=>x!==p&&alive(x)&&x.area===destination)||
+    (g.guard&&destination==='street');
+  const dc=difficulty(g,edge,Boolean(carry),help);
+  insist(Number.isFinite(dc),'该路线无法通行');
+  const blocker=g.enemies.blocker;
+  const forcing=g.phase==='battle'&&blocker.block&&alive(blocker)&&edge[2]==='upper';
+  return {edge,carry,dc,forcing};
+}
+function arrive(g,p,carry,destination) {
+  p.area=destination;
+  if(carry){carry.area=p.area;if(p.area==='street')p.carry=null;}
+  say(g,p.name+'抵达'+areas[p.area]+(carry?'，护送'+carry.name:'')+'。');
+  discover(g,p);
+}
+function useSkill(g,p,id,target) {
+  const spec=skillbook[id],t=identify(g,target);
+  insist(spec?.role===p.id&&g.phase==='battle','该角色无法使用此技能');
+  insist(p.skillRounds?.[id]!==g.round,'本轮已使用过该技能');
+  let route,edge;
+  if(spec.aim==='route')route=movement(g,p,target);
+  else if(spec.aim==='enemy'){
+    insist(g.revealed&&Object.hasOwn(g.enemies,target)&&alive(t),'请选择可见对手');
+    insist(t.area===p.area||(id!=='bash'&&difficulty(g,edgeBetween(p.area,t.area))===0),'目标超出技能范围');
+  }else if(spec.aim==='stairs'){
+    edge=edges.find(x=>x[2]===target&&target!=='wall');
+    const dc=difficulty(g,edge);
+    insist(edge?.slice(0,2).includes(p.area)&&dc>0&&Number.isFinite(dc),'需要相邻且可抢通的危险楼梯');
+  }else{
+    insist(t&&t.area===p.area&&t!==p,'选择同一区域的队友');
+    if(id==='mend')insist(Object.hasOwn(g.pawns,target)&&t.hp<t.max,'选择受伤或倒地的队友');
+    else insist(Object.hasOwn(g.pawns,target)&&alive(t),'目标不适用');
+  }
+  // A rejected target costs nothing. A legal attempt consumes stamina and
+  // the once-per-round slot even if its public check fails.
+  spend(g,spec.cost);
+  (p.skillRounds??={})[id]=g.round;
+  if(spec.aim==='enemy'){strike(g,p,t,3,id);return;}
+  const dc=route?Math.max(route.dc,route.forcing?12:8):id==='tide'?12:8;
+  const effect={kind:id,actor:p.id,area:p.area,target:t?.id,targetArea:route?target:edge?'stairs':t?.area};
+  if(!roll(g,p.name+'使用'+spec.name,id==='quick'?5:3,dc,effect))return;
+  if(id==='quick')arrive(g,p,route.carry,target);
+  if(id==='ward'){p.protect=target;p.protectAmount=2;}
+  if(id==='tide')g.dry=target;
+  if(id==='mend'){
+    t.hp=Math.min(t.max,t.hp+4);
+    for(const x of Object.values(g.pawns))if(x.carry===target)x.carry=null;
+  }
+  if(id==='inspire')t.inspired=true;
+  say(g,p.name+'施展了'+spec.name+'。');
+}
 function apply(g,id,input) {
   insist(g.phase!=='end','本局已结算');
   const p=g.pawns[id], t=identify(g,input.target), inBattle=g.phase==='battle';
@@ -219,25 +293,18 @@ function apply(g,id,input) {
   const local=()=>insist(t && t.area===p.area && t!==p,'目标必须和你在同一区域');
   switch(kind) {
     case 'move': {
-      const edge=edgeBetween(p.area,input.target), carry=identify(g,p.carry);
-      const help=Object.values(g.pawns).some(x=>x!==p&&alive(x)&&x.area===input.target) ||
-        (g.guard&&input.target==='street');
-      const dc=difficulty(g,edge,Boolean(carry),help);
-      insist(Number.isFinite(dc),'该路线无法通行');
-      const blocked=g.enemies.blocker;
-      const forcing=inBattle && blocked.block && alive(blocked) && edge[2]==='upper';
+      const {edge,carry,dc,forcing}=movement(g,p,input.target);
       const wasDry=edge[2] && edge[2]===g.dry;
       const bonus=forcing&&id==='yue'||id==='cen'?3:0;
       if (attempt('前往'+areas[input.target],bonus,Math.max(dc,forcing?12:8))) {
-        p.area=input.target;
-        if(carry){carry.area=p.area;if(p.area==='street')p.carry=null;}
-        say(g,p.name+'抵达'+areas[p.area]+(carry?'，护送'+carry.name:'')+'。');
-        discover(g,p);
+        arrive(g,p,carry,input.target);
       }
       if(!inBattle && wasDry) g.dry=null;
       if(!inBattle && dc && g.phase==='explore') time(g);
       break;
     }
+    case 'skill':
+      turn();useSkill(g,p,input.skill,input.target);break;
     case 'rope':
       insist(p.area==='window'||p.area==='bell','需要在窗台或钟室才能固定绳索');
       insist(!g.rope,'绳索已固定');
@@ -276,7 +343,7 @@ function apply(g,id,input) {
     case 'shield':
       local(); insist(id==='yue'&&inBattle&&(g.pawns[t.id]||g.civilians[t.id]),'仅护卫可在战斗中保护同区域队友或平民');
       if(attempt('举盾保护'+t.name,3)){
-        p.protect=t.id;say(g,p.name+'举盾保护'+t.name+'。');
+        p.protect=t.id;p.protectAmount=1;say(g,p.name+'举盾保护'+t.name+'。');
       }
       break;
     case 'heal':
@@ -321,7 +388,7 @@ function view(room,token) {
       routes:edges.map(e=>[e[0],e[1],difficulty(g,e)===Infinity?-1:difficulty(g,e)])
     };
   }
-  return {ai:Boolean(aiUrl&&aiModel),code:room.code,id,host:room.host===token,roles:Object.values(room.members),version:room.version,game,sheets,areas,water};
+  return {ai:Boolean(aiUrl&&aiModel),code:room.code,id,host:room.host===token,roles:Object.values(room.members),version:room.version,game,sheets,skillbook,areas,water};
 }
 const boardAssets = new Map([
   ['/board.css',['./board.css','text/css; charset=utf-8']],
@@ -351,19 +418,25 @@ function routeTo(g,p,destination) {
 }
 function allyTurn(g,p) {
   const act=(kind,target)=>apply(g,p.id,{kind,target});
+  const skill=(id,target)=>apply(g,p.id,{kind:'skill',skill:id,target});
   const teammates=Object.values(g.pawns);
   const freeTargets=Object.values(g.civilians).filter(x=>x.area!=='street'&&
     !teammates.some(y=>y.carry===x.id));
   const injured=teammates.find(x=>x!==p&&x.area===p.area&&
     (!x.hp&&!x.revived||p.id==='ning'&&p.aid&&x.hp<=x.max-3));
-  if(injured&&(p.id!=='ning'||p.aid))act('heal',injured.id);
+  if(injured&&p.id==='ning'&&stamina(g)>=2)skill('mend',injured.id);
+  else if(injured&&(p.id!=='ning'||p.aid))act('heal',injured.id);
 
   let rescue=g.revealed?freeTargets.find(x=>x.area===p.area)||freeTargets[0]:null;
   if(stamina(g)>0&&!p.carry&&rescue?.area===p.area){act('escort',rescue.id);if(p.carry)rescue=null;}
   if(stamina(g)>0&&!g.rope&&(p.area==='bell'||p.area==='window'))act('rope');
   const enemy=Object.values(g.enemies).find(x=>g.revealed&&alive(x)&&
     (p.area===x.area||p.ranged&&difficulty(g,edgeBetween(p.area,x.area))===0));
-  if(stamina(g)>0&&enemy&&!p.carry)act('attack',enemy.id);
+  if(stamina(g)>0&&enemy&&!p.carry){
+    const attackSkill={cen:'pin',yue:'bash',luo:'arc'}[p.id];
+    if(attackSkill&&stamina(g)>=2)skill(attackSkill,enemy.id);
+    else act('attack',enemy.id);
+  }
   if(g.phase==='end')return;
   if(stamina(g)>0&&p.carry&&p.area==='street')act('release');
   const fallen=teammates.find(x=>!x.hp&&x.area!=='street'&&!teammates.some(y=>y.carry===x.id));
@@ -373,7 +446,10 @@ function allyTurn(g,p) {
   const destination=p.carry?'street':holdingRope?'street':rescue?.area||
     (!g.revealed?'bell':fallen?.area||'street');
   const next=routeTo(g,p,destination);
-  if(stamina(g)>0&&next)act('move',next);
+  if(stamina(g)>0&&next){
+    if(p.id==='cen')skill('quick',next);
+    else act('move',next);
+  }
   if(g.phase==='end')return;
   const arrived=g.revealed&&freeTargets.find(x=>x.area===p.area&&x.area!=='street'&&
     !teammates.some(y=>y.carry===x.id));

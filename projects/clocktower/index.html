@@ -110,7 +110,11 @@ const actionEffects={
   heal:['+','急救','#a7f2ac'],shield:['◇','防护','#9ed5ff'],
   escort:['◆','护送','#f5d593'],release:['↔','交接','#f5d593'],
   rope:['∞','固定绳索','#f5d593'],talk:['…','交涉','#efe1ae'],
-  dry:['≈','控水','#88dcff']
+  dry:['≈','控水','#88dcff'],
+  pin:['➶','钉足箭','#c3f18c'],quick:['↟','飞索越险','#8bfbd2'],
+  bash:['✹','盾击','#ffc373'],ward:['⬡','坚守','#a8ceff'],
+  arc:['ϟ','雷光矢','#dcc6ff'],tide:['≈','分潮','#79f2ff'],
+  mend:['✚','战地包扎','#a3ffc3'],inspire:['✧','稳住心神','#ffe1a2']
 };
 function showAction(event,reduce){
   const fx=event.effect;
@@ -125,11 +129,12 @@ function showAction(event,reduce){
   node.style.setProperty('--fx',event.success?color:'#ff9c8a');
   if(reduce){setTimeout(()=>node.remove(),400);return;}
   const origin=spots[fx.area];
-  if(event.success&&origin&&fx.kind==='move'&&origin!==point){
+  if(event.success&&origin&&['move','quick','pin','arc'].includes(fx.kind)&&origin!==point){
     const trail=add(layer,'i','','movement-trail');
     trail.style.left=origin[0]+'%';trail.style.top=origin[1]+'%';
     const dx=(point[0]-origin[0])*layer.clientWidth/100,dy=(point[1]-origin[1])*layer.clientHeight/100;
     trail.style.width=Math.hypot(dx,dy)+'px';
+    trail.style.setProperty('--trail-color',color);
     trail.style.transform='rotate('+Math.atan2(dy,dx)+'rad)';
     trail.animate([{opacity:0},{opacity:.9,offset:.24},{opacity:0}],{duration:500}).finished.then(()=>trail.remove());
   }
@@ -369,6 +374,46 @@ function renderBoard(g,pawns,p,current,canMove,areas){
   drawRoutes();
 }
 
+let selectedSkill=null;
+function drawSkills(parent,g,p,actors,areas,book){
+  const wrap=add(parent,'div','','skill-dock');
+  const choices=add(wrap,'div','','row');
+  for(const [id,spec] of Object.entries(book||{})){
+    if(spec.role!==p.id)continue;
+    const options=[];
+    if(spec.aim==='route'||spec.aim==='stairs'){
+      for(const [a,b,dc] of g.routes){
+        const next=a===p.area?b:b===p.area?a:null;
+        if(next&&spec.aim==='route'&&dc>=0)options.push([next,areas[next]]);
+        if(next&&spec.aim==='stairs'&&dc>0){
+          if(a==='gate'&&b==='stairs')options.push(['lower','下段楼梯']);
+          if(a==='stairs'&&b==='bell')options.push(['upper','上段楼梯']);
+        }
+      }
+    }else for(const [target,t] of Object.entries(actors)){
+      if(t===p||t.left)continue;
+      const local=t.area===p.area;
+      const adjacent=g.routes.some(([a,b,dc])=>dc===0&&
+        (a===p.area&&b===t.area||b===p.area&&a===t.area));
+      if(spec.aim==='enemy'&&g.enemies[target]&&t.hp>0&&(local||id!=='bash'&&adjacent)||
+        spec.aim==='ally'&&local&&g.pawns[target]&&t.hp>0||
+        spec.aim==='wounded'&&local&&g.pawns[target]&&t.hp<t.max)options.push([target,t.name]);
+    }
+    const unavailable=spec.cost>g.stamina||p.skillRounds?.[id]===g.round||!options.length;
+    const toggle=button(choices,spec.name+' · '+spec.cost,()=>{
+      selectedSkill=selectedSkill===id?null:id;render();
+    },selectedSkill===id?'skill-picked':'',unavailable);
+    toggle.title=spec.description;
+    toggle.setAttribute('aria-expanded',String(selectedSkill===id&&!unavailable));
+    if(selectedSkill===id&&!unavailable){
+      const row=add(wrap,'div','','row skill-targets');
+      add(row,'small',spec.description);
+      for(const [target,label] of options)button(row,label,()=>{
+        selectedSkill=null;send('skill',target,{skill:id});
+      });
+    }
+  }
+}
 function render(){
   if(!state)return;
   const {game:g,areas,sheets,id,host,roles:members}=state;
@@ -405,6 +450,7 @@ function render(){
     add(turn,'span',g.stamina+' / '+g.maxStamina);
   }
   const actions=$('actions');actions.replaceChildren();
+  if(!myTurn||ended)selectedSkill=null;
   if(!ended&&myTurn&&p.hp>0){
     const major=add(actions,'div','','row section');
     const action=(label,kind,target)=>button(major,label,()=>send(kind,target),'',!canAct);
@@ -430,7 +476,10 @@ function render(){
         if(battle&&id==='yue'&&!g.enemies[target])action('保护'+t.name,'shield',target);
       }
     }
-    if(battle)button(actions,'结束回合',()=>send('end'), 'primary');
+    if(battle){
+      drawSkills(actions,g,p,pawns,areas,state.skillbook);
+      button(actions,'结束回合',()=>send('end'), 'primary');
+    }
   }
   if(!ended&&(!g.solo||myTurn)&&p.area==='street'&&Object.values(g.pawns).every(x=>x.area==='street'||!x.hp))
     button(actions,'结束救援并结算',()=>send('withdraw'));
