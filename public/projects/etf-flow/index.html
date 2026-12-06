@@ -2,9 +2,11 @@
 <html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>宽基资金观察</title>
 <style>
 :root{color-scheme:dark;--bg:#0c1317;--panel:#132024;--line:#293e40;--ink:#eff5ef;--muted:#a5b8b5;--up:#a9efb3;--down:#ffa698}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 65% 0,#193632 0,transparent 48%),var(--bg);font:16px/1.6 system-ui,"Microsoft YaHei",sans-serif;color:var(--ink)}a{color:var(--up)}header{border-bottom:1px solid var(--line)}nav,main,footer{max-width:1190px;margin:auto;padding:20px 24px}nav{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}nav a{color:var(--muted);margin-left:14px;text-decoration:none}main{padding-top:45px}h1{font-size:clamp(2.5rem,6vw,5.25rem);line-height:1;margin:.22em 0;letter-spacing:-.065em}h2,h3,p{margin:0 0 12px}h2{font-size:1.45rem}.muted,small{color:var(--muted)}small{font-size:.875rem}.hero{display:flex;align-items:end;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:27px}.eyebrow{color:var(--up);font-size:.875rem;letter-spacing:.12em}.controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}button,select{font:inherit;color:var(--ink);background:#1b2c2e;border:1px solid #435f5e;border-radius:8px;padding:7px 12px;cursor:pointer}button[aria-pressed=true]{background:var(--up);color:#102019;border-color:var(--up)}:focus-visible{outline:2px solid var(--up);outline-offset:3px}.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.card,.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:19px}.card strong{display:block;font:700 clamp(1.7rem,3vw,2.6rem)/1.4 ui-monospace,monospace;letter-spacing:-.055em}.pos{color:var(--up)}.neg{color:var(--down)}.split{display:grid;grid-template-columns:1.5fr 1fr;gap:14px;margin:15px 0 24px}.analysis{background:linear-gradient(135deg,#203631,#132024 70%)}.analysis h3{font-size:1.45rem;line-height:1.35}.plot{display:grid;gap:8px}.row{display:grid;grid-template-columns:84px 1fr 78px;align-items:center;gap:8px;font-size:.9rem}.axis{height:19px;position:relative;background:linear-gradient(90deg,transparent 49.7%,#63817c 50%,transparent 50.3%),repeating-linear-gradient(90deg,#233737 0 1px,transparent 1px 25%)}.bar{position:absolute;height:13px;top:3px;border-radius:3px;background:var(--up)}.bar.neg{background:var(--down)}.tablebox{overflow:auto;margin-top:10px}table{border-collapse:collapse;width:100%;min-width:690px;font-variant-numeric:tabular-nums}th,td{padding:10px;border-bottom:1px solid var(--line);text-align:right}th:first-child,td:first-child{text-align:left}td a{text-decoration:none;color:var(--ink)}.tablehead{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}.methods{margin-top:18px}details{padding:11px 0;border-top:1px solid var(--line)}summary{cursor:pointer;font-weight:650}details p{margin:9px 0;color:var(--muted)}footer{color:var(--muted);font-size:.875rem}@media(max-width:770px){.cards{grid-template-columns:repeat(2,1fr)}.split{grid-template-columns:1fr}main{padding-top:25px}}@media(max-width:420px){nav,main,footer{padding-left:14px;padding-right:14px}.card,.panel{padding:13px}}
-.trend{margin:0 0 24px}.trend h2{margin-bottom:2px}.trend-tools{margin:10px 0 12px;justify-content:space-between}.trend input{width:5.2rem;font:inherit;color:var(--ink);background:#1b2c2e;border:1px solid #435f5e;border-radius:8px;padding:7px 8px}.trend-canvas{display:block;width:100%;height:310px;border:1px solid var(--line);border-radius:10px}.trend-legend{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.trend-legend button[aria-pressed=true]{background:#1b2c2e;color:var(--ink);border-color:#435f5e}.trend-legend button[aria-pressed=false]{opacity:.65}.dot{display:inline-block;width:.7em;height:.7em;border-radius:50%;margin-right:.45em}.trend-readout{min-height:1.6em;margin:.4em 0}.trend details{margin-top:10px}.trend details table{min-width:460px}@media(max-width:480px){.trend-canvas{height:265px}.trend-tools{align-items:flex-start}}
+.trend{margin:0 0 24px}.trend h2{margin-bottom:2px}.trend-tools{margin:10px 0 12px;justify-content:space-between}.trend input[type=number]{width:5.2rem;font:inherit;color:var(--ink);background:#1b2c2e;border:1px solid #435f5e;border-radius:8px;padding:7px 8px}.trend-canvas{display:block;width:100%;height:310px;border:1px solid var(--line);border-radius:10px}.trend-legend{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.trend-legend button[aria-pressed=true]{background:#1b2c2e;color:var(--ink);border-color:#435f5e}.trend-legend button[aria-pressed=false]{opacity:.65}.dot{display:inline-block;width:.7em;height:.7em;border-radius:50%;margin-right:.45em}.trend-readout{min-height:1.6em;margin:.4em 0}.trend details{margin-top:10px}.trend details table{min-width:460px}@media(max-width:480px){.trend-canvas{height:265px}.trend-tools{align-items:flex-start}}
+
+.holding-legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin:12px 0}.holding-plot{display:grid;gap:9px;margin:16px 0}.holding-row{display:grid;grid-template-columns:8rem minmax(5rem,1fr) minmax(9rem,auto);align-items:center;gap:10px}.holding-track{height:18px;position:relative;background:#203236;border-radius:4px}.holding-total,.holding-named,.holding-current{position:absolute;left:0;border-radius:4px}.holding-total{height:18px;background:#527574}.holding-named{height:10px;top:4px;background:var(--up)}.holding-current{height:18px;border:1px dashed #8ebdff}.holding-label{text-align:right;font-variant-numeric:tabular-nums;font-size:.9rem}.holding-label strong{color:var(--up)}.holding-note{font-size:.875rem;color:var(--muted)}@media(max-width:600px){.holding-row{grid-template-columns:6.2rem 1fr;gap:4px 8px}.holding-label{grid-column:2;text-align:left}}
 </style>
-<header><nav><strong>宽基资金观察</strong><div><a href="#trend">份额走势</a><a href="#details">ETF 明细</a><a href="#method">口径与来源</a></div></nav></header>
+<header><nav><strong>宽基资金观察</strong><div><a href="#trend">份额走势</a><a href="#huijin">汇金持仓</a><a href="#details">ETF 明细</a><a href="#method">口径与来源</a></div></nav></header>
 <main><section class="hero"><div><div class="eyebrow" id="range"></div><h1>宽基资金观察</h1><p class="muted">日度净申赎、五日累计与国家队入场线索</p></div><div class="controls"><label for="date">交易日</label><select id="date"></select></div></section>
 <section class="cards" id="cards" aria-label="四个指数的净申赎"></section>
 <div class="split"><section class="panel"><div class="tablehead"><h2 id="chart-title">指数净申赎</h2><div class="controls"><button id="day" aria-pressed="true">当日</button><button id="period" aria-pressed="false">截至当日累计</button></div></div><p class="muted">样本估算 · 亿元 · 中线为零</p><div id="plot" class="plot"></div></section>
@@ -13,11 +15,21 @@
 <div class="tablehead"><div><h2>宽基份额走势</h2><p class="muted">固定样本 ETF 的流通份额合计，单位为亿份。每日点位使用收盘后总份额。</p></div></div>
 <div class="controls trend-tools"><div class="controls" aria-label="趋势范围"><button type="button" data-range="7" aria-pressed="false">近 7 日</button><button type="button" data-range="14" aria-pressed="false">近 14 日</button><button type="button" data-range="30" aria-pressed="true">近 30 日</button></div>
 <form class="controls" id="trend-form"><label for="trend-days">自定义交易日</label><input id="trend-days" type="number" min="1" max="60" step="1" value="30" required><button type="submit">查看</button></form></div>
+<div class="controls"><label><input id="trend-matched" type="checkbox"> 仅显示下方汇金披露图对应的 4 只 ETF</label></div>
 <div id="trend-legend" class="trend-legend" aria-label="显示或隐藏曲线"></div>
 <canvas id="trend-canvas" class="trend-canvas" role="img" aria-label="四组样本 ETF 份额变化图，具体数值见下方数据表"></canvas>
 <p id="trend-range" class="muted"></p><p id="trend-readout" class="trend-readout"></p>
 <details><summary>查看趋势数值</summary><div class="tablebox" tabindex="0" aria-label="趋势数据表，可横向滚动"><table id="trend-table"></table></div></details>
 <p class="muted">份额合计只用于观察这组样本自身的变化。各基金每份净值不同，指数之间的份额高低不可直接当成资金规模比较。总份额也不提供汇金等机构的持有量。</p></section>
+<section id="huijin" class="panel trend">
+<div class="tablehead"><div><h2>中央汇金具名持仓</h2><p class="muted">每个宽基选一只与上方日线可直接对照的 ETF。报告期末持仓和总份额使用同一只基金、同一个日期。</p></div><label class="controls" for="holding-index">跟踪指数 <select id="holding-index"></select></label></div>
+<p id="holding-fund"></p>
+<div class="holding-legend"><span><i class="dot" style="background:var(--up)"></i>汇金具名合计</span><span><i class="dot" style="background:#527574"></i>同期基金总份额</span><span><i class="dot" style="border:1px dashed #8ebdff"></i>最新基金总份额</span><small>单位为亿份，同一产品内共用刻度</small></div>
+<div class="holding-plot" id="holding-plot" aria-live="polite"></div>
+<p class="holding-note" id="holding-summary"></p>
+<details open><summary>核对持有人明细及报告原文</summary><div class="tablebox" tabindex="0" aria-label="汇金具名持仓明细，可横向滚动"><table id="holding-table"></table></div></details>
+<p class="muted">汇金具名合计包括中央汇金投资有限责任公司、中央汇金资产管理有限责任公司及报告明确列名的汇金资管单一资产管理计划。未列示的单一计划留空，报告期之间不推算持仓。最新日度总份额只反映基金规模，不能用来估算汇金当前持有多少。</p>
+</section>
 <section id="details" class="panel"><div class="tablehead"><h2>ETF 净申赎明细</h2><div class="controls"><label for="filter">跟踪指数</label><select id="filter"></select></div></div><p class="muted" id="details-range"></p><div class="tablebox" tabindex="0" aria-label="ETF五日净申赎明细，可横向滚动"><table id="ledger"></table></div></section>
 <section class="panel methods"><h2>所选交易日的份额与净值</h2><div class="tablebox"><table><thead><tr><th>基金</th><th>总份额（份）</th><th>日变化（亿份）</th><th>单位净值（元）</th></tr></thead><tbody id="market"><tr><td colspan="4">初始快照仅包含净申赎金额和期末总份额。完整日度份额与净值在首次自动采集成功后展示。</td></tr></tbody></table></div></section>
 <section id="method" class="panel methods"><h2>数据与判断口径</h2>
@@ -96,6 +108,42 @@ byId('day').onclick=()=>{cumulative=false;render()};
 byId('period').onclick=()=>{cumulative=true;render()};
 render();
 
+
+// Report date, total units, named Huijin Investment, named Huijin Asset Management,
+// explicitly named mandate (null if not listed), and original report. Store raw units.
+const holdingReports=[["沪深300","510300","华泰柏瑞沪深 300 ETF",[["2024-12-31",89386687690,35654598859,26621328344,null,"https://www.sse.com.cn/disclosure/fund/announcement/c/new/2025-03-31/510300_20250331_07Z1.pdf#page=72"],["2025-06-30",94042387690,35654598859,37858474974,null,"https://www.sse.com.cn/disclosure/fund/announcement/c/new/2025-08-30/510300_20250830_9SZQ.pdf"],["2025-12-31",88829587690,35654598859,37858474974,null,"https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-03-31/510300_20260331_W6CZ.pdf#page=75"]]],["上证50","510050","华夏上证 50 ETF",[["2024-12-31",55332666757,28791513899,11784827531,null,"https://static.cninfo.com.cn/finalpage/2025-03-31/1222963561.PDF#page=55"],["2025-06-30",58952466757,28791513899,19967517877,null,"https://www.sse.com.cn/disclosure/fund/announcement/c/new/2025-08-30/510050_20250830_PB5F.pdf#page=40"],["2025-12-31",56664666757,28791513899,19967517877,null,"https://fund.chinaamc.com/upload/resources/file/2026/03/31/307c51be27a94352a14dde5399c89a81.pdf#page=53"]]],["中证500","510500","南方中证 500 ETF",[["2024-12-31",17492568617,8235101633,2615889755,196478938,"https://www.sse.com.cn/disclosure/fund/announcement/c/new/2025-03-31/510500_20250331_RRCI.pdf#page=86"],["2025-06-30",19012168617,8235101633,5981977518,190080598,"https://www.sse.com.cn/disclosure/fund/announcement/c/new/2025-08-30/510500_20250830_XOCN.pdf#page=57"],["2025-12-31",19064568617,8235101633,5981977518,190080598,"https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-03-31/510500_20260331_Q394.pdf#page=90"]]],["中证1000","512100","南方中证 1000 ETF",[["2024-12-31",22253217646,8956692256,7557031966,null,"https://www.sse.com.cn/disclosure/fund/announcement/c/new/2025-03-31/512100_20250331_45MJ.pdf"],["2025-06-30",25343217646,8956692256,13212186794,null,"https://www.sse.com.cn/disclosure/fund/announcement/c/new/2025-08-30/512100_20250830_AYOJ.pdf#page=69"],["2025-12-31",25651217646,8956692256,13212186794,null,"https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-03-31/512100_20260331_H7TX.pdf#page=114"]]]];
+const reportNumber=value=>(value/1e8).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
+function initHoldings(){
+ const picker=byId('holding-index');
+ picker.innerHTML=holdingReports.map(([index])=>'<option value="'+index+'">'+index+'</option>').join('');
+ picker.value=holdingReports[0][0];
+ const named=([,,,asset,mandate])=>asset+(mandate??0);
+ function renderHolding(){
+  const [index,code,name,reports]=holdingReports.find(row=>row[0]===picker.value);
+  byId('holding-fund').textContent=index+' · '+name+'（'+code+'）';
+  const latestDate=dates.at(-1);
+  const latestTotal=snapshot.market?.[code]?.at(-1)?.shares??funds.find(row=>row[2]===code)[4]*1e8;
+  const max=Math.max(latestTotal,...reports.map(row=>row[1]));
+  const width=value=>100*value/max;
+  const totals=reports.map(row=>row[2]+named(row));
+  byId('holding-plot').innerHTML=reports.map((row,i)=>{
+   const [date,total]=row;
+   return '<div class="holding-row"><span>'+date+'</span><div class="holding-track" aria-hidden="true"><i class="holding-total" style="width:'+width(total)+'%"></i><i class="holding-named" style="width:'+width(totals[i])+'%"></i></div><span class="holding-label"><strong>'+reportNumber(totals[i])+'</strong> ／ '+reportNumber(total)+'</span></div>';
+  }).join('')+'<div class="holding-row"><span>'+latestDate+'</span><div class="holding-track" aria-hidden="true"><i class="holding-current" style="width:'+width(latestTotal)+'%"></i></div><span class="holding-label">持仓未核实 ／ '+reportNumber(latestTotal)+'</span></div>';
+  const change=(totals.at(-1)-totals[0])/1e8;
+  byId('holding-summary').textContent=reports[0][0]+' 至 '+reports.at(-1)[0]+'，该 ETF 已披露的汇金具名持仓变化为 '+format(change)+' 亿份。';
+  const cell=value=>'<td>'+(value===null?'—':reportNumber(value))+'</td>';
+  byId('holding-table').innerHTML='<thead><tr><th scope="col">报告期末</th><th scope="col">汇金投资</th><th scope="col">汇金资管</th><th scope="col">具名单一计划</th><th scope="col">具名合计</th><th scope="col">基金总份额</th><th scope="col">具名占比</th><th scope="col">报告原文</th></tr></thead><tbody>'+
+  reports.map((row,i)=>{
+   const [date,total,investment,asset,mandate,source]=row;
+   return '<tr><th scope="row">'+date+'</th>'+[investment,asset,mandate,totals[i],total].map(cell).join('')+'<td>'+(100*totals[i]/total).toFixed(2)+'%</td><td><a href="'+source+'">'+date.slice(0,4)+(date.endsWith('06-30')?' 中报':' 年报')+'</a></td></tr>';
+  }).join('')+'</tbody>';
+ }
+ picker.onchange=renderHolding;
+ renderHolding();
+}
+initHoldings();
+
 function initTrend(){
  const seriesColors=['#a9efb3','#8ebdff','#ffc37f','#e6b1f3'];
  const history=snapshot.history;
@@ -107,9 +155,17 @@ function initTrend(){
  let hovered=null;
  const allDates=history?.dates ?? [];
  // Each line is a fixed-membership sum of raw fund units, then converted to 亿份.
- const series=Object.fromEntries(indices.map(index=>[index,allDates.map((_,day)=>sum(
-  funds.filter(fund=>fund[0]===index).map(fund=>history.shares[fund[2]][day])
- )/1e8)]));
+ const matchedCodes=new Set(holdingReports.map(row=>row[1]));
+ function buildSeries(fundList){
+  return Object.fromEntries(indices.map(index=>[index,allDates.map((_,day)=>sum(
+   fundList.filter(fund=>fund[0]===index).map(fund=>history.shares[fund[2]][day])
+  )/1e8)]));
+ }
+ let series=buildSeries(funds);
+ byId('trend-matched').onchange=()=>{
+  series=buildSeries(byId('trend-matched').checked?funds.filter(fund=>matchedCodes.has(fund[2])):funds);
+  renderTrend();
+ };
  const number=value=>value.toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
  const labels=()=>allDates.slice(-requested);
  function readout(point){
@@ -168,7 +224,7 @@ function initTrend(){
   const message=byId('trend-range');
   if(!dates.length){canvas.hidden=true;message.textContent='历史份额尚未发布，五日净申赎明细仍可查看。';return;}
   canvas.hidden=false;
-  message.textContent=dates[0]+' 至 '+dates.at(-1)+' · '+dates.length+' 个交易日'+(dates.length<requested?'（当前可用历史不足所选范围）':'');
+  message.textContent=dates[0]+' 至 '+dates.at(-1)+' · '+dates.length+' 个交易日 · '+(byId('trend-matched').checked?'4 只具名持仓对照样本':'11 只样本 ETF')+(dates.length<requested?'（当前可用历史不足所选范围）':'');
   const offset=allDates.length-dates.length;
   byId('trend-table').innerHTML='<thead><tr><th scope="col">交易日期</th>'+indices.map(index=>'<th scope="col">'+index+'</th>').join('')+'</tr></thead><tbody>'+dates.map((date,i)=>'<tr><th scope="row">'+date+'</th>'+indices.map(index=>'<td>'+number(series[index][offset+i])+'</td>').join('')+'</tr>').join('')+'</tbody>';
   readout(dates.length-1);draw();
