@@ -60,6 +60,24 @@ function ProjectCard({ project }: { project: Project }) {
           ))}
         </div>
 
+        {project.previews && (
+          <ul aria-label="项目界面预览" className="mt-7 grid max-w-2xl grid-cols-3 gap-2 sm:gap-4">
+            {project.previews.map(({ image, label, href }) => (
+              <li key={image} className="min-w-0">
+                <a
+                  href={href}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="block overflow-hidden rounded-xl border border-white/15 bg-white/5 hover:border-cyan-400/60"
+                >
+                  <img src={image} alt="" loading="lazy" width={585} height={960} className="aspect-[4/5] w-full object-cover object-top" />
+                  <span className="block px-1 py-2 text-center text-xs font-medium text-slate-200 sm:text-sm">{label}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+
         <div className="mt-7 flex flex-wrap items-center gap-3">
           {project.demoUrl && (
             <a

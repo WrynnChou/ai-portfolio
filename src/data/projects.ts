@@ -8,6 +8,7 @@ export interface Project {
   features: string[]
   demoUrl?: string
   githubPath: string
+  previews?: { image: string; label: string; href: string }[]
   status: '在线' | '进行中' | '构思中'
   date: string
   highlight?: boolean
@@ -20,7 +21,7 @@ export const projects: Project[] = [
     subtitle: '家庭旅行手册 · 手机网页 / PWA',
     description:
       '把七天青岛家庭旅行整理成手机上随手可查的攻略。为长辈独立出行的两天提供大字路线、可直接给司机看的地址和地图入口。',
-    cover: 'images/qingdao-cover.png',
+    cover: 'images/qingdao-coast-cover.jpg',
     tags: ['原生 HTML / CSS / JavaScript', 'PWA', '移动端优先'],
     features: [
       '按日查看老城、浮山湾、崂山等七天安排',
@@ -30,6 +31,11 @@ export const projects: Project[] = [
     ],
     demoUrl: 'projects/qingdao-guide/index.html',
     githubPath: 'public/projects/qingdao-guide',
+    previews: [
+      { image: 'images/qingdao-previews/itinerary.jpg', label: '七天行程', href: 'projects/qingdao-guide/index.html#home' },
+      { image: 'images/qingdao-previews/parents.jpg', label: '长辈专页', href: 'projects/qingdao-guide/index.html#parents' },
+      { image: 'images/qingdao-previews/food.jpg', label: '美食攻略', href: 'projects/qingdao-guide/index.html#food' },
+    ],
     status: '在线',
     date: '2026.12',
   },
