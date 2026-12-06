@@ -22,7 +22,8 @@
 
 ## 源码和验证
 
-- index.html：房间界面、区域图、行动控制、战报和结算。
+- index.html：房间界面、棋盘交互、行动控制、先攻、公开骰和结算。
+- board.png 和 board.css：ImageGen 生成的原创钟楼底图和棋盘样式。区域热点、棋子和洪水覆盖由前端读取服务器状态实时绘制。
 - server.mjs：Node HTTP、事件流和服务器裁定。房间存入 rooms.json，请勿提交该文件。
 - Play.cmd：Windows 本地入口。
 - 检查命令：`node --check server.mjs`，随后启动服务，用普通窗口和隐私窗口分别建房、加入并运行第 2 阶段。检查回合和水位是否一致，尝试固定绳索、护送平民、重连并结算。

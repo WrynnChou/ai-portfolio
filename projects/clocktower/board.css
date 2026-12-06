@@ -1,0 +1,26 @@
+body{background:radial-gradient(ellipse at 25% 0,#4b3525,transparent 60%),#151512}
+main{width:min(1450px,96%);padding-top:20px}
+.grid{grid-template-columns:minmax(0,3fr) minmax(250px,1fr)}
+.card{background:#221e19;border-color:#6e5a41}
+.board-card{padding:0;overflow:hidden}
+#water{padding:9px 12px;margin:0}
+#initiative{display:flex;gap:5px;overflow-x:auto;padding:8px;background:#17120d}
+#initiative:empty{display:none}
+.init{flex:none;border:1px solid #775f41;padding:4px 8px;border-radius:5px;color:#eed8a9}
+.init.active{border-color:#ffda8a;background:#493a22;color:#fff1ba}
+#map{position:relative;aspect-ratio:4/3;background:#343b31 url('/board.png') center/100% 100% no-repeat}
+#route-layer{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.map-zone{position:absolute;transform:translate(-50%,-50%);text-align:center;width:max-content;max-width:32%}
+.marker{padding:2px 6px;font-size:clamp(.72rem,1.4vw,.98rem);background:#2a2016ee;border-color:#b7a07a;color:#fff0ce}
+.marker:disabled{opacity:1;cursor:default}
+.marker.reachable{border-color:#a1ecd2;color:#baffdf}
+.marker.current,.piece.active{outline:2px solid #ffe39e;outline-offset:2px}
+.pieces{display:flex;justify-content:center;gap:3px;margin-bottom:4px}
+.piece{width:clamp(19px,3vw,36px);aspect-ratio:1;display:grid;place-items:center;border-radius:50%;color:#fff8e6;font-weight:700;border:2px solid #ebd599;background:radial-gradient(circle at 30% 20%,#c4a76b,var(--piece) 49%);box-shadow:0 3px 0 #30251d,0 6px 8px #000b;font-size:clamp(.65rem,1.3vw,.95rem)}
+.piece.down{filter:grayscale(1);opacity:.65}
+#routes{padding:6px 12px;font-size:.88rem;color:#e1d6bd}
+#route-list{display:flex;flex-wrap:wrap;gap:4px 12px}
+#roll{position:absolute;bottom:7px;right:7px;display:flex;align-items:center;gap:6px;max-width:58%;padding:4px 8px;border:1px solid #ae9060;border-radius:7px;background:#211910ef;color:#fff2d6;font-size:clamp(.7rem,1.4vw,.98rem);pointer-events:none}
+.die{display:grid;place-items:center;flex:none;width:30px;height:35px;clip-path:polygon(50% 0,98% 24%,98% 76%,50% 100%,2% 76%,2% 24%);background:conic-gradient(from 30deg,#b59462,#fceabf,#c1a470,#ffedc5,#b59462);color:#241b12}
+button:focus-visible,summary:focus-visible{outline:2px solid #ffe39e;outline-offset:3px}
+@media(max-width:760px){.grid{display:block}#log{height:220px}}

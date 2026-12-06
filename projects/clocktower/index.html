@@ -11,7 +11,7 @@ main{width:min(1150px,94%);margin:auto;padding:36px 0 60px}header{display:flex;j
 button,input,select{font:inherit;border-radius:8px;border:1px solid #5b6d63;background:#263734;color:var(--ink);padding:8px 12px}button{cursor:pointer}button:hover:not(:disabled){border-color:var(--gold);background:#3f5149}button:disabled{opacity:.48;cursor:default}.primary{background:var(--gold);border-color:var(--gold);color:#182321;font-weight:bold}.primary:hover:not(:disabled){color:#fff}input{min-width:0;max-width:100%}input[type=text]{flex:1}#error{color:#ffb3a4;min-height:1.5em}.map{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}.zone{border:1px solid var(--line);border-radius:9px;padding:8px;min-height:68px}.current{border-color:var(--gold)}.zone strong{display:block;color:var(--mint)}.route{padding:4px 0}.log{height:330px;overflow:auto;overflow-wrap:anywhere;margin-bottom:8px}.log p{border-bottom:1px solid #38443d;padding:5px 0}.status{color:var(--mint)}.section{margin:12px 0}label{display:block;margin:8px 0}.summary{color:var(--gold)}[hidden]{display:none!important}
 @media(max-width:760px){.grid{display:block}.roles{grid-template-columns:repeat(2,1fr)}header{display:block}.log{height:260px}}
 </style>
-</head>
+<link rel="stylesheet" href="/board.css"></head>
 <body><main>
 <header><div><p class="muted">多人跑团 · 钟楼救援</p><h1>涨水的钟楼</h1></div><span id="connection" class="muted"></span></header>
 <div id="error" role="alert"></div>
@@ -22,9 +22,9 @@ button,input,select{font:inherit;border-radius:8px;border:1px solid #5b6d63;back
 </section>
 <section id="lobby" class="card" hidden></section>
 <section class="grid" id="game" hidden>
-<div><div class="card"><h2>钟楼地图</h2><p id="water" class="status"></p><div id="map" class="map"></div><div id="routes"></div></div>
+<div><div class="card board-card"><p id="water" class="status"></p><div id="initiative" aria-label="先攻顺序"></div><div id="map" aria-label="钟楼棋盘"><canvas id="route-layer" aria-hidden="true"></canvas><div id="zones"></div><div id="roll" hidden aria-live="polite"></div></div><details id="routes"><summary>路线状态</summary><div id="route-list"></div></details></div>
 <div class="card"><h2>行动</h2><div id="turn"></div><div id="actions"></div></div></div>
-<div><div class="card"><h2>冒险记录</h2><div id="log" class="log" tabindex="0"></div>
+<div><div class="card"><h2>主持记录</h2><div id="log" class="log" tabindex="0"></div>
 <form id="chat" class="row"><input id="words" type="text" maxlength="300" placeholder="与队友商量，或描述你想做的事" aria-label="队伍发言"><button>发言</button><button id="ask" type="button" hidden>问主持人</button></form><div id="proposal" class="section" hidden></div></div>
 <div class="card" id="results" hidden></div></div></section>
 </main>
@@ -99,6 +99,84 @@ $('ask').onclick=async()=>{
     },'primary');
   }catch(error){pane.textContent=error.message;}
 };
+// Scene percentages anchor controls to the artwork. The server supplies every route state.
+const spots={street:[24,87],gate:[41,76],stairs:[63,54],window:[32,46],bell:[69,35]};
+const colors={cen:'#376950',yue:'#355b85',luo:'#654d81',ning:'#8b6a40',club:'#883f36',blocker:'#883f36'};
+let mapGame;
+function drawRoutes(){
+  if(!mapGame)return;
+  const {width:w,height:h}=$('map').getBoundingClientRect();
+  if(!w||!h)return;
+  const canvas=$('route-layer'), scale=devicePixelRatio||1;
+  canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale);
+  const ctx=canvas.getContext('2d');if(!ctx)return;
+  ctx.scale(scale,scale);
+  // The wash follows the lower staircase rather than obscuring the entire board.
+  if(mapGame.water>=1){
+    const flood=ctx.createLinearGradient(0,h*.52,0,h*.85);
+    flood.addColorStop(0,'#29848722');
+    flood.addColorStop(1,mapGame.water>=2?'#138d91b0':'#2d8f9660');
+    ctx.fillStyle=flood;ctx.beginPath();
+    for(const [i,[x,y]] of [[62,56],[72,59],[61,81],[57,86],[46,79],[48,72]].entries()){
+      if(i===0)ctx.moveTo(x*w/100,y*h/100);
+      else ctx.lineTo(x*w/100,y*h/100);
+    }
+    ctx.closePath();ctx.fill();
+  }
+  for(const [a,b,dc] of mapGame.routes){
+    const [x,y]=spots[a],[u,v]=spots[b];
+    const wall=a==='street'&&b==='window';
+    const rescue=mapGame.rope&&(wall||a==='window'&&b==='bell');
+    ctx.beginPath();ctx.moveTo(x*w/100,y*h/100);
+    if(wall)ctx.quadraticCurveTo(w*.295,h*.65,u*w/100,v*h/100);
+    else if(a==='gate'&&b==='stairs'){ctx.lineTo(w*.53,h*.79);ctx.lineTo(u*w/100,v*h/100);}
+    else if(a==='stairs'&&b==='bell'){ctx.lineTo(w*.73,h*.51);ctx.lineTo(w*.81,h*.37);ctx.lineTo(u*w/100,v*h/100);}
+    else ctx.lineTo(u*w/100,v*h/100);
+    ctx.setLineDash([]);ctx.lineWidth=7;ctx.strokeStyle='#17140ee0';ctx.stroke();
+    ctx.setLineDash(dc<0?[3,8]:[8,5]);ctx.lineWidth=3;
+    ctx.strokeStyle=dc<0?'#ef7b6b':dc>0?'#ffcc7d':rescue?'#a1ecd2':'#dbc5a293';ctx.stroke();
+  }
+}
+new ResizeObserver(drawRoutes).observe($('map'));
+function renderBoard(g,pawns,p,current,canMove,areas){
+  mapGame=g;
+  const queue=$('initiative');queue.replaceChildren();
+  if(g.phase==='battle')for(const {id,score} of g.order){
+    const actor=pawns[id];if(!actor)continue;
+    const chip=add(queue,'span',actor.name+' '+score,'init'+(id===current?' active':''));
+    if(id===current)chip.setAttribute('aria-current','step');
+  }
+  $('zones').replaceChildren();$('route-list').replaceChildren();
+  for(const [a,b,dc] of g.routes){
+    const rope=g.rope&&a==='street'&&b==='window';
+    add($('route-list'),'span',areas[a]+' ↔ '+areas[b]+' · '+(dc<0?'封闭':dc?'危险 '+dc:rope?'撤离绳可用':'可通行'));
+  }
+  for(const [area,name] of Object.entries(areas)){
+    const zone=add($('zones'),'div','','map-zone');
+    const [x,y]=spots[area];zone.style.left=x+'%';zone.style.top=y+'%';
+    const pieces=add(zone,'div','','pieces');
+    for(const t of Object.values(pawns).filter(x=>x.area===area&&!x.left)){
+      const piece=add(pieces,'span',t.name.slice(0,1),'piece'+(t.id===current?' active':'')+(t.hp===0?' down':''));
+      piece.style.setProperty('--piece',colors[t.id]||'#66503b');
+      const label=t.name+(t.hp===undefined?'':' · '+t.hp+'/'+t.max);
+      piece.title=label;piece.setAttribute('role','img');piece.setAttribute('aria-label',label);
+    }
+    const route=g.routes.find(([a,b])=>a===p.area&&b===area||b===p.area&&a===area);
+    const reachable=Boolean(canMove&&route&&route[2]>=0);
+    const marker=button(zone,name+(route?.[2]<0?' · 封闭':''),()=>send('move',area),
+      'marker'+(reachable?' reachable':'')+(p.area===area?' current':''),!reachable);
+    if(reachable)marker.setAttribute('aria-label','前往'+name+(route[2]?'，危险检定难度 '+route[2]:''));
+  }
+  const roll=$('roll'), result=g.log.findLast(line=>line.includes('公开掷骰：'));
+  roll.hidden=!result;
+  if(result&&roll.dataset.result!==result){
+    roll.dataset.result=result;roll.replaceChildren();
+    add(roll,'strong',result.match(/公开掷骰：(\d+)/)?.[1]||'D20','die');
+    add(roll,'span',result.replace('公开掷骰：',' · '));
+  }
+  drawRoutes();
+}
+
 function render(){
   if(!state)return;
   const {game:g,areas,sheets,id,host,roles:members}=state;
@@ -122,16 +200,7 @@ function render(){
   $('ask').hidden=!state.ai||ended;
   $('chat').hidden=ended;
   $('water').textContent='洪水 '+g.water+' / 3 · '+state.water[g.water]+(battle?' · 第 '+g.round+' 轮':' · 耗时行动 '+g.effort+' / 2');
-  $('map').replaceChildren();
-  for(const [area,label] of Object.entries(areas)){
-    const zone=add($('map'),'div','',area===p.area?'zone current':'zone');add(zone,'strong',label);
-    for(const actor of Object.values(pawns).filter(x=>x.area===area&&!x.left)){
-      add(zone,'div',actor.name+(actor.hp===undefined?'':' · '+actor.hp+'/'+actor.max)+(actor.id===id?'（你）':''));
-    }
-    if(area==='window'&&g.rope)add(zone,'small','撤离绳已固定');
-  }
-  $('routes').replaceChildren();
-  for(const [a,b,dc] of g.routes) add($('routes'),'div',areas[a]+' ↔ '+areas[b]+' · '+(dc<0?'封闭':dc?'危险 '+dc:'可通行'),'route');
+  renderBoard(g,pawns,p,current,myTurn&&!ended&&p.hp>0&&(!battle||g.move),areas);
   $('turn').textContent=ended?'冒险结束':battle?'当前行动：'+pawns[current].name+(myTurn?'（你）':'')+' · 移动 '+Number(g.move)+' / 1 · 主要行动 '+Number(g.action)+' / 1':'自由探索';
   const actions=$('actions');actions.replaceChildren();
   if(!ended&&myTurn&&p.hp>0){

@@ -252,6 +252,10 @@ function view(room,token) {
   }
   return {ai:Boolean(aiUrl&&aiModel),code:room.code,id,host:room.host===token,roles:Object.values(room.members),version:room.version,game,sheets,areas,water};
 }
+const boardAssets = new Map([
+  ['/board.css',['./board.css','text/css; charset=utf-8']],
+  ['/board.png',['./board.png','image/png']]
+].map(([path,[file,type]])=>[path,{type,bytes:readFileSync(new URL(file,import.meta.url))}]));
 const clients=new Map();
 function publish(room) {
   save();
@@ -294,6 +298,10 @@ const server=http.createServer(async(req,res)=>{
   try {
     const url=new URL(req.url,'http://localhost');
     if(req.method==='GET'&&url.pathname==='/'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});return res.end(page);}
+    if(req.method==='GET'&&boardAssets.has(url.pathname)){
+      const {type,bytes}=boardAssets.get(url.pathname);
+      res.writeHead(200,{'Content-Type':type});return res.end(bytes);
+    }
     if(req.method==='GET'&&url.pathname==='/events'){
       const code=url.searchParams.get('code'),token=url.searchParams.get('token');
       insist(rooms[code]?.members[token],'房间或玩家席位不存在');
