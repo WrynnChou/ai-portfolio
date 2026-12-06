@@ -97,6 +97,12 @@ function turnArrival(g,p) {
   };
   // Keep the event in the room state so reconnects and retries cannot reroll it.
   g.turnEvent={actor:p.id,round:g.round,n,...event};
+  // Several enemy turns can resolve in one multiplayer update. Retain the
+  // public cues in initiative order so their narration is not overwritten.
+  if(g.pawns[p.id]||g.revealed){
+    g.voiceSequence=(g.voiceSequence||0)+1;
+    g.voiceCues=[...(g.voiceCues||[]),{seq:g.voiceSequence,title:event?.title||''}].slice(-24);
+  }
   if(!event){say(g,p.name+' · 开场 D20 '+n+' · 局势平稳。');return;}
   if(event.cost)spend(g,event.cost);
   recordPublicRoll(g,{name:p.name+' · 回合事件',n,event,
@@ -242,7 +248,7 @@ function makeGame(members,scenario,solo=false) {
     area:trial?(id==='ning'&&!solo?'stairs':id==='luo'?'street':'bell'):'street',aid:2
   }]));
   return {
-    solo,phase:'explore',water:trial?2:0,effort:0,revealed:trial,rope:trial,guard:false,
+    introStarted:Date.now(),solo,phase:'explore',water:trial?2:0,effort:0,revealed:trial,rope:trial,guard:false,
     pawns,enemies:{
       club:{id:'club',name:'持棍者',hp:4,max:4,damage:2,area:'bell'},
       blocker:{id:'blocker',name:'堵路者',hp:4,max:4,damage:2,area:'bell'}},
@@ -412,7 +418,7 @@ function view(room,token) {
     const {enemies,civilians,...rest}=g;
     const order=!g.revealed&&g.order?g.order.filter(x=>g.pawns[x.id]):g.order;
     const turn=order&&g.order?order.findIndex(x=>x.id===g.order[g.turn].id):g.turn;
-    game={...rest,order,turn,stamina:g.phase==='battle'?stamina(g):null,maxStamina:MAX_STAMINA,
+    game={...rest,introRemaining:Math.max(0,(g.introStarted||0)+15000-Date.now()),order,turn,stamina:g.phase==='battle'?stamina(g):null,maxStamina:MAX_STAMINA,
       enemies:g.revealed?enemies:{},
       civilians:g.revealed||g.phase==='end'?civilians:{},
       routes:edges.map(e=>[e[0],e[1],difficulty(g,e)===Infinity?-1:difficulty(g,e)])
@@ -421,6 +427,9 @@ function view(room,token) {
   return {ai:Boolean(aiUrl&&aiModel),code:room.code,id,host:room.host===token,roles:Object.values(room.members),version:room.version,game,sheets,skillbook,areas,water};
 }
 const boardAssets = new Map([
+  ['/sound.js',['./sound.js','text/javascript; charset=utf-8']],
+  ...['intro.mp4','harbor.mp3','surge.mp3','slip.mp3','plank.mp3','echo.mp3','calm.mp3','rail.mp3','steady.mp3','ebb.mp3','chance.mp3']
+    .map(name=>['/media/'+name,['./media/'+name,name.endsWith('.mp4')?'video/mp4':'audio/mpeg']]),
   ['/board.css',['./board.css','text/css; charset=utf-8']],
   ['/pieces.png',['./pieces.png','image/png']],
   ['/board.png',['./board.png','image/png']]
@@ -508,7 +517,7 @@ function scheduleBot(room) {
     check(g);
     if(g.phase==='battle'){stepTurn(g);settleSolo(g);}
     room.version++;publish(room);
-  },650).unref());
+  },Math.max(0,(g.introStarted||0)+15000-Date.now())+(g.turnEvent?.title?4700:2600)).unref());
 }
 function publish(room) {
   save();
@@ -594,6 +603,7 @@ const server=http.createServer(async(req,res)=>{
         room.game=null;
       } else {
         insist(room.game,'游戏尚未开始');
+        insist(input.kind==='chat'||Date.now()>=(room.game.introStarted||0)+15000,'序幕播放中');
         insist(input.kind==='chat'||input.version===room.version,'局面已更新，请确认后重试');
         // 先在副本结算。无效或重复的行动不会消耗回合或改变房间。
         const next=structuredClone(room.game);
