@@ -82,10 +82,9 @@ small { display: block; color: #c7b9da; font-size: 11px; margin-top: 2px }
 #controls { z-index: 2 }
 #arena[data-phase=build] #game {
   background:
-    radial-gradient(ellipse at 50% 52%, #2244528c, transparent 64%),
-    repeating-linear-gradient(0deg, #4ab9b51c 0 1px, transparent 1px 28px),
-    repeating-linear-gradient(90deg, #4ab9b51c 0 1px, transparent 1px 28px),
-    #101e2d;
+    radial-gradient(ellipse at 50% 59%, #18323512, #13101c99 78%),
+    url("./art/ash-basin.png") center bottom / cover no-repeat,
+    #201426;
 }
 #arena[data-phase=build] #controls {
   margin-top: 0;
@@ -100,10 +99,10 @@ small { display: block; color: #c7b9da; font-size: 11px; margin-top: 2px }
   transform: translate(-50%, -50%);
   min-width: 94px;
   min-height: 44px;
-  background: #172b3be8;
-  border: 1px dashed #84c5ca;
+  background: #15252cbf;
+  border: 1px dashed #94beb5;
   color: #cef3eb;
-  box-shadow: 0 0 0 3px #122634b0;
+  box-shadow: none;
   border-radius: 3px;
   font-size: 12px;
   letter-spacing: .04em;
@@ -112,13 +111,13 @@ small { display: block; color: #c7b9da; font-size: 11px; margin-top: 2px }
 .tower-slot[data-kind=empty] { color: #a1f6dd; border-color: #7ee3cc; background: #193b47e8 }
 .tower-slot[data-kind=armor] { color: #e3d7ae; border-color: #a49870 }
 .tower-slot:hover:not(:disabled), .tower-slot[aria-expanded=true] { background: #254e59; color: #f1fff9; border-color: #d9fff0 }
-.tower-slot[aria-expanded=true] { outline: 1px solid #81dfcf; outline-offset: 3px }
+.tower-slot[aria-expanded=true] { border-style: solid; border-color: #a2f7dd; box-shadow: 0 0 12px #7be6bc55 }
 #slot-menu {
   position: absolute;
   z-index: 1;
   width: min(128px, calc(100% - 16px));
   padding: 8px;
-  background: #182838;
+  background: #24313a;
   border: 1px solid #79afbb;
   border-left: 3px solid #70d6bc;
   box-shadow: 0 8px 20px #06101bcc;
@@ -136,3 +135,5 @@ small { display: block; color: #c7b9da; font-size: 11px; margin-top: 2px }
 @media (max-width: 370px) {
   #status { font-size: 11px }
 }
+
+.slot-price { display: block; margin-top: 1px; white-space: nowrap; color: #e9c696; font-size: 11px }

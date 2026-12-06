@@ -81,34 +81,73 @@ class TowerScene extends Phaser.Scene {
     this.paint(time);
   }
 
-  drawInspection(g, cx, ground, story, rect, line) {
+  drawInspection(g, cx, ground, story, rect, line, polygon) {
+    const selected = inspection.selectedSlot();
     const height = run.floors.length * story;
     const top = ground - height;
-    rect(0x142939, cx - 76, top - 1, 152, height + 28, .84);
-    rect(0x4a9cab, cx - 75, top, 2, height + 27, .8);
-    rect(0x4a9cab, cx + 73, top, 2, height + 27, .8);
-    line(0x3e7085, cx - 104, ground, cx + 104, ground);
-    rect(0x2b566c, cx - 88, ground + 25, 176, 3);
+
+    // Only the cutaway room faces are translucent. The footing, floor slabs
+    // and mounted hardware keep solid edges so the tower still has weight.
+    rect(0x211b29, 0, ground, this.scale.width, 62, .88);
+    line(0x8f6977, 0, ground, this.scale.width, ground);
+    polygon(0x10121c, [[cx-93,ground+15],[cx-72,ground-3],[cx+72,ground-3],[cx+93,ground+15],[cx+85,ground+32],[cx-85,ground+32]]);
+    rect(0x746377, cx-84, ground+13, 168, 12);
+    rect(0x2c2638, cx-85, ground+22, 170, 10);
+    rect(0xc2a483, cx-78, ground+14, 15, 2);
+    rect(0xc2a483, cx+63, ground+14, 15, 2);
+    rect(0x4b8e89, cx-5, ground+31, 10, 27);
+    rect(0x8de6cd, cx-1, ground+33, 2, 24, .8);
+
     for (const [index, level] of run.floors.entries()) {
       const y = ground - (index + 1) * story;
-      rect(0x28475c, cx - 75, y, 150, story, .45);
-      rect(0x6bb8bc, cx - 75, y, 150, 2, .55);
-      rect(0x275769, cx - 62, y + 8, 4, story - 13);
-      rect(0x275769, cx + 58, y + 8, 4, story - 13);
-      line(0x376475, cx - 55, y + 5, cx - 39, y + story - 4, 1);
-      line(0x376475, cx + 55, y + 5, cx + 39, y + story - 4, 1);
-      if (index === 0) {
-        g.fillStyle(0x5af2cf, .10).fillCircle(cx - 51, y + story/2, 16);
-        rect(0x63e3c7, cx - 56, y + story/2 - 8, 10, 16, .66);
+      const active = selected === 'floor-' + index;
+      const accent = active ? 0x95e8d4 : 0x609894;
+      rect(0x1d2735, cx-73, y+3, 146, story-4, active ? .74 : .53);
+      for (let tick = 13; tick < story - 4; tick += 11) {
+        rect(accent, cx-58, y+tick, 116, 1, active ? .17 : .08);
       }
-      if (level > 0) {
-        rect(0x6da8bb, cx - 84, y + story/2 - 3, 19, 5, .75);
-        rect(0x6da8bb, cx + 65, y + story/2 - 3, 19, 5, .75);
+      for (const side of [-1, 1]) {
+        const x = cx + side * 60;
+        polygon(0x394351, [[x-8,y+5],[x+8,y+5],[x+8,y+story-5],[x-8,y+story-5]], .78);
+        rect(0x958895, x-6, y+6, 3, story-12, .91);
+        rect(0x1e1e2a, x+4, y+9, 5, story-14);
+        rect(accent, x-7, y+13, 6, 2, .82);
+        line(accent, x-side*6, y+10, x-side*21, y+story-8, 1);
+        if (level) {
+          const tx = cx + side * 78;
+          const ty = y + story * .61;
+          rect(0x151522, tx-12, ty-4, 24, 10);
+          polygon(0x80788c, [[tx-8,ty+2],[tx-8,ty-6],[tx-4,ty-10],[tx+6,ty-10],[tx+8,ty-4],[tx+7,ty+2]]);
+          rect(level === 3 ? 0xd8af81 : 0xad9caa, side < 0 ? tx-20 : tx+7, ty-6, 13, 4);
+          rect(0x8be8ca, tx-4, ty-5, 7, 2);
+        }
+      }
+      rect(0x1d1c29, cx-74, y+story-8, 148, 9);
+      rect(0x857587, cx-73, y+story-7, 146, 3);
+      rect(accent, cx-25, y+story-4, 50, 2, active ? 1 : .55);
+      if (index === 0) {
+        const core = cx - 46;
+        const cy = y + story * .55;
+        g.fillStyle(0x6bf2c7, .12).fillCircle(core, cy, 18);
+        polygon(0x273b42, [[core-12,cy-8],[core-7,cy-14],[core+7,cy-14],[core+12,cy-8],[core+12,cy+12],[core-12,cy+12]]);
+        rect(0x53bcab, core-7, cy-8, 14, 17);
+        rect(0xb9ffda, core-3, cy-7, 5, 15);
+      } else if (!level) {
+        rect(accent, cx-19, y+story-14, 38, 2, .43);
       }
     }
+
+    rect(0x887989, cx-76, top, 152, 5);
+    rect(0x443848, cx-78, top+5, 156, 4);
     if (run.floors.length < MAX_FLOORS) {
-      line(0x537982, cx - 75, top - story + 9, cx - 75, top - 7, 1);
-      line(0x537982, cx + 75, top - story + 9, cx + 75, top - 7, 1);
+      const nextY = top - story + 5;
+      rect(0x78e1cb, cx-72, nextY, 144, story-11, selected === 'roof' ? .13 : .06);
+      g.lineStyle(1, 0x8fccc1, .48);
+      for (let x = cx-72; x < cx+72; x += 10) g.lineBetween(x, nextY, x+5, nextY);
+      for (let y = nextY; y < top-7; y += 10) {
+        g.lineBetween(cx-72, y, cx-72, y+5);
+        g.lineBetween(cx+72, y, cx+72, y+5);
+      }
     }
   }
 
@@ -121,16 +160,16 @@ class TowerScene extends Phaser.Scene {
     const rect = (color, x, y, w, h, alpha = 1) => g.fillStyle(color, alpha).fillRect(Math.round(x), Math.round(y), w, h);
     const line = (color, x, y, x2, y2, size = 2) => g.lineStyle(size, color).lineBetween(x, y, x2, y2);
     g.clear();
-    if (run.phase === 'build') {
-      this.drawInspection(g, cx, ground, story, rect, line);
-      return;
-    }
     // Keep the painted environment as a CSS layer behind this transparent
     // canvas. Simulation and foreground silhouettes stay legible at any crop.
     const polygon = (color, points, alpha = 1) => {
       g.fillStyle(color, alpha);
       g.fillPoints(points.map(([x, y]) => ({x: Math.round(x), y: Math.round(y)})), true);
     };
+    if (run.phase === 'build') {
+      this.drawInspection(g, cx, ground, story, rect, line, polygon);
+      return;
+    }
     const haze = Math.sin(time / 3200) * 5;
     for (let i = 0; i < 27; i++) {
       const x = (i * 137 + 17 + time * (i % 3 + 1) * .004) % width;

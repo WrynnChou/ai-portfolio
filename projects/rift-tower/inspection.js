@@ -93,7 +93,15 @@ export function createInspection(host, getRun, refresh) {
     action.hidden = !item.action;
     action.disabled = Boolean(item.unavailable) || run.parts < price;
     action.dataset.action = item.action ?? '';
-    action.textContent = item.action ? buttons[item.action] + ' · ' + price + ' 零件' : '';
+    action.replaceChildren();
+    if (item.action) {
+      const label = document.createElement('span');
+      label.textContent = buttons[item.action];
+      const amount = document.createElement('small');
+      amount.className = 'slot-price';
+      amount.textContent = price + ' 零件';
+      action.append(label, amount);
+    }
     title.textContent = item.title;
     detail.textContent = item.unavailable || (item.action && run.parts < price
       ? '还差 ' + (price - run.parts) + ' 零件。' : item.detail || '在塔顶增加一层空舱。');
@@ -169,5 +177,5 @@ export function createInspection(host, getRun, refresh) {
   document.addEventListener('keydown', event => {
     if (event.key === 'Escape' && !menu.hidden) dismiss(true);
   });
-  return {update, positionMenu};
+  return {update, positionMenu, selectedSlot: () => selected};
 }
