@@ -517,7 +517,7 @@ function scheduleBot(room) {
     check(g);
     if(g.phase==='battle'){stepTurn(g);settleSolo(g);}
     room.version++;publish(room);
-  },Math.max(0,(g.introStarted||0)+15000-Date.now())+(g.turnEvent?.title?4700:2600)).unref());
+  },Math.max(0,(g.introStarted||0)+15000-Date.now())+(g.turnEvent?.title?4700:3100)).unref());
 }
 function publish(room) {
   save();
