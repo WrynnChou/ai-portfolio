@@ -114,7 +114,8 @@ const actionEffects={
   pin:['➶','钉足箭','#c3f18c'],quick:['↟','飞索越险','#8bfbd2'],
   bash:['✹','盾击','#ffc373'],ward:['⬡','坚守','#a8ceff'],
   arc:['ϟ','雷光矢','#dcc6ff'],tide:['≈','分潮','#79f2ff'],
-  mend:['✚','战地包扎','#a3ffc3'],inspire:['✧','稳住心神','#ffe1a2']
+  mend:['✚','战地包扎','#a3ffc3'],inspire:['✧','稳住心神','#ffe1a2'],
+  eventAid:['✧','有利时机','#a6ecc7'],eventHazard:['≈','突发险情','#ffae85']
 };
 function showAction(event,reduce){
   const fx=event.effect;
@@ -266,15 +267,21 @@ function displayDice(game){
       const canvas=add(tray,'canvas','');
       canvas.width=96;canvas.height=96;
       canvas.setAttribute('aria-hidden','true');
-      const detail=add(panel,'span',event.name+' · 难度 '+event.dc,'dice-result');
+      const detail=add(panel,'span',event.event?event.name:event.name+' · 难度 '+event.dc,'dice-result');
       delete panel.dataset.outcome;
       const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
       await throwDie(canvas,shadow,event.n,reduce);
       if(session!==diceSession)break;
-      detail.textContent=event.n+' + '+event.bonus+' = '+(event.n+event.bonus)+' / '+event.dc;
-      panel.dataset.outcome=event.success?'success':'failure';
-      add(panel,'strong',event.success?'成功':'失败','dice-outcome');
-      showAction(event,reduce);
+      if(event.event){
+        detail.textContent=event.event.title+' · '+event.event.text;
+        panel.dataset.outcome=event.event.tone;
+        showAction({...event,success:true},reduce);
+      }else{
+        detail.textContent=event.n+(event.bonus<0?' − ':' + ')+Math.abs(event.bonus)+' = '+(event.n+event.bonus)+' / '+event.dc;
+        panel.dataset.outcome=event.success?'success':'failure';
+        add(panel,'strong',event.success?'成功':'失败','dice-outcome');
+        showAction(event,reduce);
+      }
       // Even a burst of AI rolls leaves time to read each result.
       await new Promise(resolve=>setTimeout(resolve,session.queue.length?950:1650));
     }
@@ -448,6 +455,10 @@ function render(){
     meter.setAttribute('aria-label','体力 '+g.stamina+' / '+g.maxStamina);
     for(let i=0;i<g.maxStamina;i++)add(meter,'i','',i<g.stamina?'filled':'');
     add(turn,'span',g.stamina+' / '+g.maxStamina);
+    const event=g.turnEvent;
+    if(event?.actor===current&&event.title&&(event.modifier||event.cost)){
+      add(turn,'span',event.title+' · '+event.text,'turn-event '+event.tone);
+    }
   }
   const actions=$('actions');actions.replaceChildren();
   if(!myTurn||ended)selectedSkill=null;

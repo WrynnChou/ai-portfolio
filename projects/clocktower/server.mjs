@@ -65,16 +65,43 @@ function advance(g) {
 function time(g) {
   if (++g.effort===2) { g.effort=0; advance(g); }
 }
+function recordPublicRoll(g,entry) {
+  // Log length supplies a stable order for action dice and turn events alike.
+  (g.rolls??=[]).push({id:g.log.length+1,...entry});
+  if(g.rolls.length>24)g.rolls.shift();
+}
 function roll(g,name,bonus,dc,effect) {
   const actor=g.pawns[effect?.actor]||g.enemies[effect?.actor];
   if(actor?.inspired){bonus+=2;actor.inspired=false;}
+  if(g.turnEvent?.actor===effect?.actor&&g.turnEvent?.modifier){
+    bonus+=g.turnEvent.modifier;g.turnEvent.modifier=0;
+  }
   const n=die();
   const success=n+bonus>=dc;
-  // Each server roll has a sequence number, including identical consecutive rolls.
-  (g.rolls??=[]).push({id:g.log.length+1,name,n,bonus,dc,success,effect});
-  if(g.rolls.length>24)g.rolls.shift();
-  say(g,name+'公开掷骰：'+n+' + '+bonus+' = '+(n+bonus)+'，难度 '+dc+' · '+(success?'成功':'失败'));
+  recordPublicRoll(g,{name,n,bonus,dc,success,effect});
+  say(g,name+'公开掷骰：'+n+(bonus<0?' − ':' + ')+Math.abs(bonus)+' = '+(n+bonus)+'，难度 '+dc+' · '+(success?'成功':'失败'));
   return success;
+}
+function turnArrival(g,p) {
+  if(g.turnEvent?.round===g.round&&g.turnEvent.actor===p.id)return;
+  p.protect=null;
+  const n=die(),wet=p.area==='stairs'||p.area==='gate'||p.area==='window';
+  const event=n<=3?{
+    title:wet?'浪涌冲脚':'脚下打滑',text:'本回合体力 −1',tone:'hazard',cost:1
+  }:n<=6?{
+    title:wet?'木板晃动':'回声扰神',text:'下次行动检定 −2',tone:'hazard',modifier:-2
+  }:n<=15?null:n<=18?{
+    title:wet?'抓稳扶手':'站稳脚跟',text:'下次行动检定 +1',tone:'aid',modifier:1
+  }:{
+    title:wet?'水势稍缓':'看准时机',text:'下次行动检定 +2',tone:'aid',modifier:2
+  };
+  // Keep the event in the room state so reconnects and retries cannot reroll it.
+  g.turnEvent={actor:p.id,round:g.round,n,...event};
+  if(!event){say(g,p.name+' · 开场 D20 '+n+' · 局势平稳。');return;}
+  if(event.cost)spend(g,event.cost);
+  recordPublicRoll(g,{name:p.name+' · 回合事件',n,event,
+    effect:{kind:event.tone==='aid'?'eventAid':'eventHazard',actor:p.id,area:p.area}});
+  say(g,p.name+' · 开场 D20 '+n+' · '+event.title+'，'+event.text+'。');
 }
 function stamina(g) { return g.stamina??MAX_STAMINA; }
 function spend(g,cost=1) {
@@ -149,7 +176,7 @@ function settleSolo(g) {
   for(let i=0;i<g.order.length;i++){
     const id=g.order[g.turn].id, pawn=identify(g,id);
     if(alive(pawn)&&(g.pawns[id]||g.revealed)){
-      pawn.protect=null;
+      turnArrival(g,pawn);
       return;
     }
     stepTurn(g);
@@ -189,8 +216,11 @@ function settleTurn(g) {
     check(g);
     if (g.phase!=='battle') break;
     const id=g.order[g.turn].id, p=identify(g,id);
-    if (g.pawns[id] && alive(p)) { p.protect=null; return; }
-    if(alive(p))enemyTurn(g,p);
+    if(alive(p)){
+      turnArrival(g,p);
+      if(g.pawns[id])return;
+      enemyTurn(g,p);
+    }
     check(g);
     if (g.phase==='battle') stepTurn(g);
   }

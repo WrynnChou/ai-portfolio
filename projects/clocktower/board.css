@@ -108,3 +108,8 @@ main:has(#game:not([hidden])) header h1{font-size:clamp(1.15rem,2.4vw,1.8rem)}
 .action-fx.mend{border-style:dotted;background:#173b2de8}
 .action-fx.inspire{border-style:double;border-width:4px;background:#493324e8}
 .movement-trail{background:linear-gradient(90deg,transparent,var(--trail-color,#b3ead9))}
+.turn-event{display:inline-block;margin-left:8px;padding:1px 6px;border:1px solid #857151;border-radius:5px}
+.turn-event.aid,#roll[data-outcome=aid] .dice-result{color:#dcffd7;border-color:#8cd682;background:#244a29}
+.turn-event.hazard,#roll[data-outcome=hazard] .dice-result{color:#ffe1db;border-color:#ff9383;background:#662721}
+.action-fx.eventHazard{border-radius:48% 48% 24% 24%;border-style:dashed}
+.action-fx.eventAid{border-style:double}
