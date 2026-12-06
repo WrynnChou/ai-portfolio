@@ -104,6 +104,94 @@ const spots={street:[24,87],gate:[41,76],stairs:[63,54],window:[32,46],bell:[69,
 const spriteCells={cen:0,yue:1,luo:2,ning:3,club:4,blocker:5,child:6,worker:7};
 let mapGame;
 let diceSession=null;
+const actionEffects={
+  move:['↟','移动','#b3ead9'],attack:['✦','攻击','#ffaf83'],
+  heal:['+','急救','#a7f2ac'],shield:['◇','防护','#9ed5ff'],
+  escort:['◆','护送','#f5d593'],release:['↔','交接','#f5d593'],
+  rope:['∞','固定绳索','#f5d593'],talk:['…','交涉','#efe1ae'],
+  dry:['≈','控水','#88dcff']
+};
+function showAction(event,reduce){
+  const fx=event.effect;
+  if(!fx||!actionEffects[fx.kind])return;
+  const [icon,label,color]=actionEffects[fx.kind];
+  const point=spots[event.success?(fx.targetArea||fx.area):fx.area];
+  if(!point)return;
+  const layer=$('fx-events');
+  const node=add(layer,'span',event.success?icon:'×','action-fx '+fx.kind);
+  node.title=label;
+  node.style.left=point[0]+'%';node.style.top=point[1]+'%';
+  node.style.setProperty('--fx',event.success?color:'#ff9c8a');
+  if(reduce){setTimeout(()=>node.remove(),400);return;}
+  const origin=spots[fx.area];
+  if(event.success&&origin&&fx.kind==='move'&&origin!==point){
+    const trail=add(layer,'i','','movement-trail');
+    trail.style.left=origin[0]+'%';trail.style.top=origin[1]+'%';
+    const dx=(point[0]-origin[0])*layer.clientWidth/100,dy=(point[1]-origin[1])*layer.clientHeight/100;
+    trail.style.width=Math.hypot(dx,dy)+'px';
+    trail.style.transform='rotate('+Math.atan2(dy,dx)+'rad)';
+    trail.animate([{opacity:0},{opacity:.9,offset:.24},{opacity:0}],{duration:500}).finished.then(()=>trail.remove());
+  }
+  node.animate([
+    {transform:'translate(-50%,-65%) scale(.55)',opacity:0},
+    {transform:'translate(-50%,-78%) scale(1.12)',opacity:1,offset:.25},
+    {transform:'translate(-50%,-105%) scale(.96)',opacity:0}
+  ],{duration:670,easing:'ease-out'}).finished.then(()=>node.remove());
+}
+// Twenty equilateral faces of an icosahedron. The animation only renders the
+// throw; the settled number always comes from the public server event.
+const phi=(1+Math.sqrt(5))/2;
+const dieVertices=[];
+for(const a of [-1,1])for(const b of [-phi,phi])dieVertices.push([0,a,b],[a,b,0],[b,0,a]);
+const dieFaces=[];
+function isEdge(a,b){
+  return Math.abs(a.reduce((sum,x,i)=>sum+(x-b[i])**2,0)-4)<.01;
+}
+for(let a=0;a<12;a++)for(let b=a+1;b<12;b++)for(let c=b+1;c<12;c++){
+  if(isEdge(dieVertices[a],dieVertices[b])&&isEdge(dieVertices[a],dieVertices[c])&&isEdge(dieVertices[b],dieVertices[c]))dieFaces.push([a,b,c]);
+}
+function paintDie(canvas,xAngle,yAngle,zAngle){
+  const ctx=canvas.getContext('2d');
+  if(!ctx)return;
+  ctx.clearRect(0,0,96,96);
+  const cx=Math.cos(xAngle),sx=Math.sin(xAngle),cy=Math.cos(yAngle),sy=Math.sin(yAngle);
+  const cz=Math.cos(zAngle),sz=Math.sin(zAngle);
+  const points=dieVertices.map(([x,y,z])=>{
+    const a=y*cx-z*sx,b=y*sx+z*cx,c=x*cy+b*sy,d=b*cy-x*sy;
+    const scale=22*(8/(8-d));
+    return [48+scale*(c*cz-a*sz),48+scale*(a*cz+c*sz),d];
+  });
+  const faces=dieFaces.map((face,i)=>{
+    const [a,b,c]=face.map(k=>points[k]);
+    return {a,b,c,i,depth:(a[2]+b[2]+c[2])/3};
+  }).sort((a,b)=>a.depth-b.depth);
+  for(const {a,b,c,depth,i} of faces){
+    ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.lineTo(c[0],c[1]);ctx.closePath();
+    ctx.fillStyle='hsl(37 56% '+Math.round(56+depth*16+(i%3)*4)+'%)';
+    ctx.strokeStyle='#58432d';ctx.lineWidth=1.2;ctx.fill();ctx.stroke();
+  }
+}
+async function throwDie(canvas,reduce){
+  if(reduce){paintDie(canvas,.3,.26,.12);return;}
+  const flight=canvas.animate([
+    {transform:'translate(-70px,-36px) scale(.65)'},
+    {transform:'translate(-29px,4px) scale(1.08)',offset:.48},
+    {transform:'translate(-14px,-8px) scale(.96)',offset:.68},
+    {transform:'translate(3px,2px) scale(1.025)',offset:.88},
+    {transform:'none'}
+  ],{duration:540,easing:'linear'});
+  await new Promise(resolve=>{
+    const draw=()=>{
+      const t=Math.min(1,Number(flight.currentTime||0)/540);
+      const spin=(1-(1-t)**2)*Math.PI*2;
+      paintDie(canvas,.3+spin*2,.26+spin*3,.12+spin);
+      if(t<1&&flight.playState!=='finished')requestAnimationFrame(draw);
+      else resolve();
+    };
+    flight.onfinish=()=>{paintDie(canvas,.3,.26,.12);resolve();};
+    requestAnimationFrame(draw);
+  });
+}
 function displayDice(game){
   const panel=$('roll'),events=game.rolls||[];
   const last=events.at(-1)?.id||0;
@@ -121,20 +209,21 @@ function displayDice(game){
     while(session===diceSession&&session.queue.length){
       const event=session.queue.shift();
       panel.hidden=false;panel.replaceChildren();
-      const face=add(panel,'strong','?', 'die');
+      const tray=add(panel,'div','','dice-stage');
+      const canvas=add(tray,'canvas','');
+      canvas.width=96;canvas.height=96;
+      const face=add(tray,'strong','','die-number');
       face.setAttribute('aria-hidden','true');
-      const detail=add(panel,'span',event.name+'…');
-      if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
-        const motion=face.animate([
-          {transform:'translate(-26px,-20px) rotate(-145deg) scale(.75)'},
-          {transform:'translate(4px,1px) rotate(18deg) scale(1.15)',offset:.72},
-          {transform:'translate(0,0) rotate(0) scale(1)'}
-        ],{duration:370,easing:'ease-out'});
-        await motion.finished.catch(()=>{});
-      }
+      const detail=add(panel,'span',event.name+' · 难度 '+event.dc);
+      delete panel.dataset.outcome;
+      const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+      await throwDie(canvas,reduce);
+      if(session!==diceSession)break;
       face.textContent=event.n;
       detail.textContent=event.n+' + '+event.bonus+' = '+(event.n+event.bonus)+' / '+event.dc+' · '+(event.success?'成功':'失败');
       panel.dataset.outcome=event.success?'success':'failure';
+      showAction(event,reduce);
+      if(session.queue.length)await new Promise(resolve=>setTimeout(resolve,180));
     }
     session.playing=false;
   }
@@ -222,6 +311,10 @@ function renderBoard(g,pawns,p,current,canMove,areas){
       piece.animate([{translate:x+'px '+y+'px'},{translate:'0 0'}],
         {duration:420,easing:'cubic-bezier(.2,.72,.2,1)'});
     }
+  }
+  if(!$('fx-events')){
+    const layer=add($('map'),'div','','fx-events');
+    layer.id='fx-events';layer.setAttribute('aria-hidden','true');
   }
   displayDice(g);
   drawRoutes();

@@ -55,11 +55,11 @@ function advance(g) {
 function time(g) {
   if (++g.effort===2) { g.effort=0; advance(g); }
 }
-function roll(g,name,bonus,dc) {
+function roll(g,name,bonus,dc,effect) {
   const n=die();
   const success=n+bonus>=dc;
   // Each server roll has a sequence number, including identical consecutive rolls.
-  (g.rolls??=[]).push({id:g.log.length+1,name,n,bonus,dc,success});
+  (g.rolls??=[]).push({id:g.log.length+1,name,n,bonus,dc,success,effect});
   if(g.rolls.length>24)g.rolls.shift();
   say(g,name+'公开掷骰：'+n+' + '+bonus+' = '+(n+bonus)+'，难度 '+dc+' · '+(success?'成功':'失败'));
   return success;
@@ -105,9 +105,9 @@ function check(g) {
   }
 }
 function strike(g,a,b,bonus) {
-  if (!roll(g,a.name+'攻击'+b.name,bonus,12)) return;
   const defender=Object.values(g.pawns).find(p=>alive(p)&&p.protect===b.id&&p.area===b.area&&p!==b);
   const target=defender || b;
+  if(!roll(g,a.name+'攻击'+b.name,bonus,12,{kind:'attack',actor:a.id,area:a.area,target:target.id,targetArea:target.area}))return;
   const damage=defender ? Math.max(0,a.damage-1) : a.damage;
   if (defender) defender.protect=null;
   target.hp=Math.max(0,target.hp-damage);
@@ -144,7 +144,7 @@ function enemyTurn(g,p) {
   const target=players.find(x=>x.area===p.area);
   if(p.id==='blocker'&&p.area==='bell'&&players.some(x=>x.area==='stairs')&&(!target||g.round%2===1)){
     spend(g);
-    p.block=roll(g,p.name+'封堵楼梯',2,8);
+    p.block=roll(g,p.name+'封堵楼梯',2,8,{kind:'shield',actor:p.id,area:p.area});
     if(p.block)say(g,p.name+'堵住通往钟室的楼梯口。');
     return;
   }
@@ -153,7 +153,7 @@ function enemyTurn(g,p) {
   const nearby=players.find(x=>difficulty(g,edgeBetween(p.area,x.area))===0&&x.area!=='street');
   if(nearby){
     spend(g);
-    if(roll(g,p.name+'追击',2,8)){
+    if(roll(g,p.name+'追击',2,8,{kind:'move',actor:p.id,area:p.area,targetArea:nearby.area})){
       p.area=nearby.area; say(g,p.name+'追到'+areas[p.area]+'。');
       spend(g);strike(g,p,nearby,2);
     }
@@ -209,7 +209,13 @@ function apply(g,id,input) {
   insist(alive(p),'你的角色已经倒地');
   const turn=()=>insist(!inBattle||g.order[g.turn].id===id,'请等到你的回合');
   const major=()=>{turn();spend(g);};
-  const attempt=(name,bonus=0,dc=8)=>{major();return roll(g,p.name+name,bonus,dc);};
+  // Capture the positions at the moment of the roll. The queued presentation may
+  // play after the game has already advanced several AI actions.
+  const attempt=(name,bonus=0,dc=8)=>{
+    major();
+    const targetArea=kind==='move'?input.target:kind==='dry'?'stairs':t?.area;
+    return roll(g,p.name+name,bonus,dc,{kind,actor:p.id,area:p.area,target:t?.id,targetArea});
+  };
   const local=()=>insist(t && t.area===p.area && t!==p,'目标必须和你在同一区域');
   switch(kind) {
     case 'move': {
@@ -258,12 +264,12 @@ function apply(g,id,input) {
     case 'talk':
       if(input.target==='guard') {
         insist(p.area==='gate','需要在塔门与守卫交涉'); insist(!g.guard,'守卫已在街口接应');
-        major(); if(roll(g,p.name+'说服守卫',id==='ning'?3:0,12)) {
+        if(attempt('说服守卫',id==='ning'?3:0,12)) {
           g.guard=true; say(g,'守卫赶往街口接住从窗边撤下的人。');
         } else if(!inBattle) time(g);
       } else {
         local(); insist(g.revealed&&g.enemies[t.id]&&alive(t),'该目标无法交涉');
-        major(); if(roll(g,p.name+'劝对手停手',id==='ning'?3:0,t.hp<=2?12:15)) {
+        if(attempt('劝对手停手',id==='ning'?3:0,t.hp<=2?12:15)) {
           t.left=true; say(g,t.name+'放下武器，退出冲突。');
         } else if(!inBattle)begin(g);
       } break;

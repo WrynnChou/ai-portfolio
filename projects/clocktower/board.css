@@ -81,3 +81,13 @@ main:has(#game:not([hidden])) header h1{font-size:clamp(1.15rem,2.4vw,1.8rem)}
 #roll .die{width:38px;height:42px;box-shadow:1px 3px 5px #0009}
 #roll[data-outcome=success]{border-color:#9abe95}
 #roll[data-outcome=failure]{border-color:#da9c7f}
+.fx-events{position:absolute;inset:0;z-index:4;pointer-events:none;overflow:hidden}
+.action-fx{position:absolute;display:grid;place-items:center;width:clamp(31px,5vw,57px);aspect-ratio:1;transform:translate(-50%,-78%);border:2px solid var(--fx);border-radius:50%;color:var(--fx);font:bold clamp(1rem,3vw,2rem)/1 system-ui,sans-serif;background:#171a1ad9;text-shadow:0 0 8px var(--fx);box-shadow:0 0 12px var(--fx)}
+.action-fx.attack{border-style:dashed}
+.action-fx.shield{border-style:double;border-width:4px}
+.action-fx.dry,.action-fx.rope{border-radius:38%}
+.movement-trail{position:absolute;height:2px;background:linear-gradient(90deg,transparent,#b3ead9);transform-origin:left center;box-shadow:0 0 8px #b3ead9}
+#roll{z-index:5;min-height:54px;padding:0 9px;box-shadow:0 5px 10px #0009}
+.dice-stage{position:relative;flex:none;width:clamp(52px,8vw,77px);aspect-ratio:1;display:grid;place-items:center}
+.dice-stage canvas{width:100%;height:100%;filter:drop-shadow(1px 4px 2px #000b)}
+.die-number{position:absolute;inset:0;display:grid;place-items:center;color:#372610;font-size:clamp(17px,3vw,25px);text-shadow:0 1px #f8e6b5}
