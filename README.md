@@ -1,73 +1,30 @@
-# React + TypeScript + Vite
+# 我的 AI 项目集
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+这是 WrynnChou 的 AI 协作项目集，集中记录项目的用途、代码、运行方式和上线版本。作品集首页按项目展示简介、功能和在线演示。
 
-Currently, two official plugins are available:
+[打开在线作品集](https://wrynnchou.github.io/ai-portfolio/)
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## 项目
 
-## React Compiler
+| 项目 | 简介 | 项目目录 |
+| --- | --- | --- |
+| 北海道跨年之旅 | 手机随行旅行助手，支持行程、预算和离线查阅 | [介绍与部署文件](public/projects/9fc7508f4e/) |
+| 霓虹贪吃蛇 | 原生 JavaScript 和 Canvas 实现的闯关游戏 | [介绍与源码](public/projects/3fa7c2e91d/) |
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## 本地运行
 
-## Expanding the ESLint configuration
+建议使用 Node.js 22 LTS。
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```sh
+npm ci
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+开发服务启动后，打开终端显示的本地地址。用 `npm run build` 生成发布版本，用 `npm run preview` 验证发布版本。GitHub Actions 在 `main` 更新后构建并部署到 GitHub Pages。
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## 仓库结构
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+- `src/` 包含作品集网站，项目卡片集中配置在 [src/data/projects.ts](src/data/projects.ts)。
+- `public/projects/` 按项目存放可直接展示的网页及其资源，已有路径是线上链接的一部分。
+- `public/images/` 存放作品集卡片的封面。
+- 新项目的目录、文档、注释与发布要求见 [项目接入准则](AGENTS.md)。

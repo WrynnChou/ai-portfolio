@@ -1,4 +1,5 @@
 import { Sparkles, ArrowDown } from 'lucide-react'
+import { projects } from '@/data/projects'
 
 export default function Hero() {
   return (
@@ -27,7 +28,9 @@ export default function Hero() {
 
         <div className="mt-10 flex items-center justify-center gap-8 text-sm text-slate-500">
           <div className="flex flex-col items-center">
-            <span className="text-2xl font-semibold text-white">1</span>
+            <span className="text-2xl font-semibold text-white">
+              {projects.filter((project) => project.status === '在线').length}
+            </span>
             <span>已上线项目</span>
           </div>
           <div className="h-8 w-px bg-white/10" />

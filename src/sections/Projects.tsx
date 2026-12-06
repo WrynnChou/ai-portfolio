@@ -60,17 +60,28 @@ function ProjectCard({ project }: { project: Project }) {
           ))}
         </div>
 
-        {project.demoUrl && (
+        <div className="mt-7 flex flex-wrap items-center gap-3">
+          {project.demoUrl && (
+            <a
+              href={project.demoUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-indigo-500 to-cyan-500 px-5 py-2.5 text-sm font-medium text-white shadow-lg shadow-indigo-500/25 transition-transform hover:scale-[1.03] active:scale-100"
+            >
+              <ExternalLink className="h-4 w-4" />
+              在线体验
+            </a>
+          )}
           <a
-            href={project.demoUrl}
+            href={`https://github.com/WrynnChou/ai-portfolio/tree/main/${project.githubPath}`}
             target="_blank"
             rel="noreferrer"
-            className="mt-7 inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-indigo-500 to-cyan-500 px-5 py-2.5 text-sm font-medium text-white shadow-lg shadow-indigo-500/25 transition-transform hover:scale-[1.03] active:scale-100"
+            className="inline-flex items-center gap-2 rounded-lg border border-white/15 px-5 py-2.5 text-sm font-medium text-slate-200 hover:bg-white/10"
           >
-            <ExternalLink className="h-4 w-4" />
-            在线体验
+            <FolderGit2 className="h-4 w-4" />
+            项目文档与文件
           </a>
-        )}
+        </div>
       </div>
     </article>
   )

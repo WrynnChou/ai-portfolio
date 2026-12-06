@@ -7,6 +7,7 @@ export interface Project {
   tags: string[]
   features: string[]
   demoUrl?: string
+  githubPath: string
   status: '在线' | '进行中' | '构思中'
   date: string
   highlight?: boolean
@@ -28,7 +29,9 @@ export const projects: Project[] = [
       '美食 / 拍照 / 伴手礼攻略与 Vlog 拍摄计划',
       '可添加到手机主屏，离线也能用',
     ],
-    demoUrl: 'projects/9fc7508f4e/index.html', // 随机路径：只凭门禁页进入，无法猜测
+    // 已发布的 PWA 依赖这个路径及其 Service Worker 作用域。
+    demoUrl: 'projects/9fc7508f4e/index.html',
+    githubPath: 'public/projects/9fc7508f4e',
     status: '在线',
     date: '2026.11',
     highlight: true,
@@ -48,7 +51,8 @@ export const projects: Project[] = [
       '方向键 / WASD / 触屏滑动全端可玩',
       '游戏逻辑与渲染分离，配套完整测试集',
     ],
-    demoUrl: 'projects/3fa7c2e91d/index.html', // 随机路径：只凭门禁页进入，无法猜测
+    demoUrl: 'projects/3fa7c2e91d/index.html',
+    githubPath: 'public/projects/3fa7c2e91d',
     status: '在线',
     date: '2026.10',
     highlight: true,
