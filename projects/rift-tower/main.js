@@ -49,6 +49,27 @@ if (location.pathname.includes('/projects/rift-tower/')) {
   $('home').onclick = () => { location.href = '../../'; };
 }
 
+function drawSpecialWeapon(rect, polygon, x, y, side, branch, level) {
+  const shape = (color, points) => polygon(color, points.map(([dx, dy]) => [x + dx * side, y + dy]));
+  const elite = level === 3;
+  if (branch === 'air') {
+    shape(0x1b273a, [[-14,10],[-11,2],[-7,1],[-4,-16],[4,-19],[11,-8],[12,3],[15,10]]);
+    shape(0x527c94, [[-7,3],[-4,-13],[3,-17],[6,-12],[8,3]]);
+    for (const offset of [0, 6]) {
+      shape(elite ? 0xe5fcff : 0xa0e7f0, [[1,-9+offset],[12,-21+offset],[16,-19+offset],[7,-6+offset]]);
+    }
+    rect(0x65f3e4, x-4, y, 8, 3);
+    if (elite) rect(0xd4ffff, x-10, y+5, 20, 2);
+  } else {
+    shape(0x211c29, [[-20,10],[-16,1],[-13,-10],[-7,-13],[12,-12],[19,1],[21,10]]);
+    shape(elite ? 0xe2b27c : 0x9e7567, [[-12,-6],[-7,-10],[10,-9],[16,-2],[12,5],[-12,5]]);
+    shape(0x392a32, [[3,-11],[24,-13],[27,-11],[27,-3],[3,-2]]);
+    shape(elite ? 0xf7c88a : 0xd8a27b, [[4,-10],[26,-12],[26,-7],[4,-6]]);
+    rect(0xffc388, x-7, y+1, 8, 3);
+    if (elite) rect(0xf8dd9e, x-13, y+6, 26, 2);
+  }
+}
+
 class TowerScene extends Phaser.Scene {
   create() {
     this.ink = this.add.graphics();
@@ -116,6 +137,10 @@ class TowerScene extends Phaser.Scene {
         if (level) {
           const tx = cx + side * 78;
           const ty = y + story * .61;
+          if (run.weapons[index]) {
+            drawSpecialWeapon(rect, polygon, tx, ty, side, run.weapons[index], level);
+            continue;
+          }
           rect(0x151522, tx-12, ty-4, 24, 10);
           polygon(0x80788c, [[tx-8,ty+2],[tx-8,ty-6],[tx-4,ty-10],[tx+6,ty-10],[tx+8,ty-4],[tx+7,ty+2]]);
           rect(level === 3 ? 0xd8af81 : 0xad9caa, side < 0 ? tx-20 : tx+7, ty-6, 13, 4);
@@ -201,7 +226,8 @@ class TowerScene extends Phaser.Scene {
       }
     }
 
-    const turret = (x, y, side, level) => {
+    const turret = (x, y, side, level, branch) => {
+      if (branch) { drawSpecialWeapon(rect, polygon, x, y, side, branch, level); return; }
       const metal = level === 3 ? 0xf0b871 : level === 2 ? 0xada0b5 : 0x9a97ad;
       polygon(0x151522, [[x-15,y+11],[x-12,y+3],[x+12,y+3],[x+15,y+11]]);
       rect(0x585064, x-12,y+7,24,3);
@@ -256,7 +282,7 @@ class TowerScene extends Phaser.Scene {
         rect(0x50496b, cx - 19, y + 37, 38, 4);
         rect(level ? 0x55dccc : 0x77638d, cx - 5, y + 26, 10, 10);
       }
-      if (level) for (const side of [-1, 1]) turret(cx + side * 62, (i ? y + 38 : ground - 14), side, level);
+      if (level) for (const side of [-1, 1]) turret(cx + side * 62, (i ? y + 38 : ground - 14), side, level, run.weapons[i]);
     });
 
     const enemyX = (side, distance) => cx + side * Math.max(66, distance * reach);
@@ -294,9 +320,32 @@ class TowerScene extends Phaser.Scene {
     for (const shot of run.phase === 'fight' ? run.shots : []) {
       const x = enemyX(shot.side, shot.distance);
       const y = shot.air ? airY : ground - 14;
-      line(0x2f776d, cx + 79 * shot.side, (shot.floor ? ground - (shot.floor + 1) * story + 33 : ground - 19), x, y, 6);
-      line(0x9bffe5, cx + 79 * shot.side, (shot.floor ? ground - (shot.floor + 1) * story + 33 : ground - 19), x, y, 2);
-      rect(0xffce8f, x - 2, y - 2, 4, 4);
+      const sx = cx + 79 * shot.side;
+      const sy = shot.floor ? ground - (shot.floor + 1) * story + 33 : ground - 19;
+      if (shot.branch === 'ground') {
+        const progress = 1 - shot.ttl / shot.duration;
+        const flight = Math.min(1, progress / .67);
+        const arc = t => [sx + (x - sx) * t, sy + (y - sy) * t - 48 * 4 * t * (1 - t)];
+        const [px, py] = arc(flight);
+        if (flight < 1) {
+          const [tx, ty] = arc(Math.max(0, flight - .13));
+          line(0xb76c50, tx, ty, px, py, 3);
+          rect(0xffce8a, px-3, py-2, 6, 4);
+        } else {
+          const radius = 5 + ((progress - .67) / .33) * (shot.air ? 7 : shot.splash * reach);
+          g.lineStyle(2, 0xffa56b, Math.max(0, 1 - progress)).strokeEllipse(x, y, radius*2, radius*.8);
+          rect(0xffdf9c, x-3, y-3, 6, 6, Math.max(0, 1 - progress));
+        }
+      } else if (shot.branch === 'air') {
+        line(0x79e8fa, sx, sy-4, x, y-2, 2);
+        line(0xd4ffff, sx+2*shot.side, sy+2, x, y+1, 1);
+        line(0xb0f3ff, x-5, y-4, x+4, y+5);
+        line(0xb0f3ff, x-4, y+4, x+5, y-4);
+      } else {
+        line(0x2f776d, sx, sy, x, y, 6);
+        line(0x9bffe5, sx, sy, x, y, 2);
+        rect(0xffce8f, x-2, y-2, 4, 4);
+      }
     }
   }
 }

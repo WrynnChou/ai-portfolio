@@ -37,7 +37,7 @@ export const projects: Project[] = [
     tags: ['Phaser', '2D 横版', '塔防', '手机可玩'],
     features: [
       '左右地面虫与飞行虫交替进攻',
-      '波间进入 X 光检修，点塔身槽位加层、装炮、升级或维修',
+      '波间进入 X 光检修，定向升级双束防空炮或地面溅射重炮',
       '桌面点击与手机触屏，六波可重玩的单局挑战',
     ],
     demoUrl: 'projects/rift-tower/index.html',

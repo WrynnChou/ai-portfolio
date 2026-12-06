@@ -137,3 +137,12 @@ small { display: block; color: #c7b9da; font-size: 11px; margin-top: 2px }
 }
 
 .slot-price { display: block; margin-top: 1px; white-space: nowrap; color: #e9c696; font-size: 11px }
+
+#weapon-choices { display: grid; gap: 5px }
+#weapon-choices button { padding: 5px; text-align: left; font-size: 12px; line-height: 1.25; border-width: 1px 1px 2px 2px }
+#weapon-choices button[data-branch=air] { background: #284953; border-color: #68b5bb; color: #dbfaf6 }
+#weapon-choices button[data-branch=ground] { background: #4c3931; border-color: #b38462; color: #ffe2b8 }
+#weapon-choices button:disabled { opacity: .65 }
+#weapon-choices button small:not(.slot-price) { font-weight: 500; margin-top: 2px; font-size: 10px }
+.tower-slot[data-weapon=air] { color: #b8f9fb; border-color: #77cedc }
+.tower-slot[data-weapon=ground] { color: #ffdfaa; border-color: #d2a675 }

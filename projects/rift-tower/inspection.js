@@ -1,4 +1,4 @@
-import { build, costs, MAX_ARMOR, MAX_FLOORS } from './rules.js';
+import { build, costs, MAX_ARMOR, MAX_FLOORS, WEAPONS } from './rules.js';
 
 const buttons = {floor: '加建一层', turret: '加装炮塔', upgrade: '升级火力', repair: '修复装甲'};
 export const towerLayout = count => ({
@@ -13,12 +13,14 @@ function describeSlots(run) {
   }
   for (let index = run.floors.length - 1; index >= 0; index--) {
     const level = run.floors[index];
+    const weapon = run.weapons[index];
     items.push({
       id: 'floor-' + index, index, title: '第 ' + (index+1) + ' 层 · 炮位',
-      label: level ? '炮位 · Lv.' + level : '+ 空炮位',
+      label: level ? (WEAPONS[weapon]?.short ?? '炮位') + ' · Lv.' + level : '+ 空炮位',
+      weapon, chooseBranch: level === 1,
       y: ground - (index + .5) * story,
       action: level === 0 ? 'turret' : level < 3 ? 'upgrade' : null,
-      detail: level ? '第 ' + level + ' 级炮塔' : '这一层还没有炮塔。',
+      detail: WEAPONS[weapon]?.summary || (level === 1 ? '选定路线后，本局不会换装。' : '这一层还没有炮塔。'),
       unavailable: level >= 3 ? '炮塔已达最高等级。' : '', kind: level ? 'installed' : 'empty',
     });
   }
@@ -37,6 +39,7 @@ export function createInspection(host, getRun, refresh) {
   const title = document.getElementById('slot-title');
   const action = document.getElementById('slot-action');
   const detail = document.getElementById('slot-detail');
+  const choices = document.getElementById('weapon-choices');
   const close = document.getElementById('slot-close');
   const controls = new Map();
   let selected = null;
@@ -90,11 +93,28 @@ export function createInspection(host, getRun, refresh) {
     controls.get(selected).setAttribute('aria-expanded', 'true');
     const run = getRun();
     const price = costs(run)[item.action];
-    action.hidden = !item.action;
+    choices.hidden = !item.chooseBranch;
+    choices.replaceChildren();
+    action.hidden = !item.action || item.chooseBranch;
     action.disabled = Boolean(item.unavailable) || run.parts < price;
     action.dataset.action = item.action ?? '';
     action.replaceChildren();
-    if (item.action) {
+    if (item.chooseBranch) for (const [branch, weapon] of Object.entries(WEAPONS)) {
+      const option = document.createElement('button');
+      option.type = 'button';
+      option.dataset.branch = branch;
+      option.disabled = run.parts < price;
+      const name = document.createElement('span');
+      name.textContent = weapon.name;
+      const description = document.createElement('small');
+      description.textContent = weapon.summary;
+      const amount = document.createElement('small');
+      amount.className = 'slot-price';
+      amount.textContent = price + ' 零件';
+      option.append(name, description, amount);
+      choices.append(option);
+    }
+    if (item.action && !item.chooseBranch) {
       const label = document.createElement('span');
       label.textContent = buttons[item.action];
       const amount = document.createElement('small');
@@ -135,6 +155,7 @@ export function createInspection(host, getRun, refresh) {
         controls.set(item.id, button);
       }
       button.dataset.kind = item.kind;
+      button.dataset.weapon = item.weapon ?? '';
       button.style.top = item.y / 510 * 100 + '%';
       button.textContent = item.label;
       button.setAttribute('aria-label', item.title + '，' + item.label);
@@ -157,18 +178,26 @@ export function createInspection(host, getRun, refresh) {
     show(item);
     // The menu is next in the interaction order even when the slot is high
     // up the stack. Escape returns focus to its anchor.
-    (action.hidden || action.disabled ? close : action).focus({preventScroll: true});
+    const firstOption = choices.querySelector('button:not(:disabled)');
+    (firstOption || (action.hidden || action.disabled ? close : action)).focus({preventScroll: true});
   });
-  action.addEventListener('click', () => {
+  function apply(branch) {
     const run = getRun();
     const item = describeSlots(run).find(slot => slot.id === selected);
-    if (!item?.action || item.unavailable || !build(run, item.action, item.index)) return;
+    if (!item?.action || item.unavailable || !build(run, item.action, item.index, branch)) return;
     dismiss(true);
     refresh();
     if (!document.activeElement?.matches('.tower-slot')) {
       const focusId = item.id === 'roof' ? 'floor-' + (run.floors.length - 1) : item.id;
       controls.get(focusId)?.focus({preventScroll: true});
     }
+  }
+
+  action.addEventListener('click', () => apply());
+  choices.addEventListener('click', event => {
+    const option = event.target.closest('[data-branch]');
+    if (!option || option.disabled) return;
+    apply(option.dataset.branch);
   });
   close.addEventListener('click', () => dismiss(true));
   document.addEventListener('pointerdown', event => {
