@@ -16,6 +16,19 @@ export interface Project {
 
 export const projects: Project[] = [
   {
+    id: 'etf-flow',
+    title: '宽基资金观察',
+    subtitle: 'A 股 ETF · 日度净申赎与 AI 解读',
+    description: '对比四个宽基指数的五日资金动向，用 ETF 份额与净值追踪净申赎和同步性。',
+    cover: 'images/etf-flow-cover.svg',
+    tags: ['原生 JavaScript', '数据可视化', 'AI 解读'],
+    features: ['11 只 ETF 与四组指数汇总', '交易日切换、区间累计与指数筛选', '展示资金判断依据和具名披露口径'],
+    demoUrl: 'projects/etf-flow/index.html',
+    githubPath: 'public/projects/etf-flow',
+    status: '在线',
+    date: '2026.12',
+  },
+  {
     id: 'rift-tower',
     title: '裂隙高塔',
     subtitle: '2D 横版塔防 · 左右陆空虫潮',
