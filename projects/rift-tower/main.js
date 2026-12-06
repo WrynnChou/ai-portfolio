@@ -43,7 +43,7 @@ function updateHud() {
     $(action).disabled = run.phase !== 'build' || !possible[action] || run.parts < prices[action];
   }
   $('start').disabled = run.phase === 'fight';
-  $('start').textContent = {build: run.wave ? '开始下一波' : '开始第一波', fight: '防守进行中', won: '再玩一局', lost: '重新建塔'}[run.phase];
+  $('start-label').textContent = {build: run.wave ? '开始下一波' : '开始第一波', fight: '防守进行中', won: '再玩一局', lost: '重新建塔'}[run.phase];
 }
 
 for (const action of actions) $(action).onclick = () => { build(run, action); updateHud(); };
@@ -101,26 +101,26 @@ class TowerScene extends Phaser.Scene {
     const rect = (color, x, y, w, h, alpha = 1) => g.fillStyle(color, alpha).fillRect(Math.round(x), Math.round(y), w, h);
     const line = (color, x, y, x2, y2, size = 2) => g.lineStyle(size, color).lineBetween(x, y, x2, y2);
     g.clear();
-    rect(0x15132a, 0, 0, width, 510);
-    for (let band = 0; band < 8; band++) {
-      rect(0x483258, 0, 230 + band * 28, width, 28, .08 + band * .025);
+    // Keep the painted environment as a CSS layer behind this transparent
+    // canvas. Simulation and foreground silhouettes stay legible at any crop.
+    const polygon = (color, points, alpha = 1) => {
+      g.fillStyle(color, alpha);
+      g.fillPoints(points.map(([x, y]) => ({x: Math.round(x), y: Math.round(y)})), true);
+    };
+    const haze = Math.sin(time / 3200) * 5;
+    for (let i = 0; i < 27; i++) {
+      const x = (i * 137 + 17 + time * (i % 3 + 1) * .004) % width;
+      const y = 62 + (i * 71) % 350 + haze;
+      rect(i % 4 ? 0xa97b8c : 0xfbb69a, x, y, i % 4 ? 1 : 2, 1, .3);
     }
-    for (let i = 0; i < 56; i++) {
-      const x = (i * 137 + 17) % width;
-      const y = 43 + (i * 71) % 279;
-      rect(i % 8 ? 0x514873 : 0xbf9cf0, x, y, i % 8 ? 1 : 2, 2);
-    }
-    // Distant ridge silhouettes use stepped blocks to match the pixel sprites.
-    for (let x = 0; x < width; x += 11) {
-      const h = 18 + Math.floor(21 * (1 + Math.sin(x / 42))) + (x % 17);
-      rect(0x27213f, x, ground - h - 16, 11, h + 16);
-      rect(0x33284d, x, ground - 13 - x % 19, 11, 32);
-    }
-    rect(0x282738, 0, ground, width, 62);
-    rect(0x79728e, 0, ground, width, 3);
-    for (let x = 0; x < width; x += 33) {
-      rect(0x40394e, x, ground + 4 + x % 29, 10, 5);
-      rect(0x493269, x + 9, ground + 18 + x % 13, 5, 13);
+    rect(0x1b1829, 0, ground, width, 62);
+    rect(0x8e6673, 0, ground, width, 2);
+    rect(0x453547, 0, ground + 2, width, 8);
+    for (let x = -12; x < width; x += 48) {
+      const depth = x * x % 23;
+      polygon(0x30263a, [[x, ground+9+depth],[x+14, ground+5+depth],[x+37, ground+12+depth],[x+22, ground+17+depth]]);
+      rect(0x694250, x+9, ground + 3 + depth, 11, 1);
+      if (x % 5 === 1) polygon(0xa04d68, [[x,ground],[x+5,ground-12],[x+8,ground-14],[x+12,ground]]);
     }
 
     // The core conduit extends beneath the ground into the command deck.
@@ -130,7 +130,7 @@ class TowerScene extends Phaser.Scene {
 
     const airY = ground - Math.max(96, (run.floors.length - .52) * story);
     for (const side of [-1, 1]) {
-      const x = cx + side * (reach - 18);
+      const x = cx + side * Math.min(reach - 18, cx - 14);
       for (const y of [ground - 20, airY]) {
         const inside = x - side * 7;
         line(0x5cd9cb, x, y - 5, inside, y);
@@ -139,23 +139,27 @@ class TowerScene extends Phaser.Scene {
     }
 
     const turret = (x, y, side, level) => {
-      rect(0x27253e, x - 13, y + 7, 26, 5);
-      rect(0x536180, x - 10, y + 4, 20, 5);
-      rect(0x25223a, x - 9, y - 10, 18, 14);
-      rect(level === 3 ? 0xf3c477 : 0xa4a6c6, x - 7, y - 10, 14, 10);
-      rect(0x626681, x - 7, y - 3, 14, 5);
-      rect(0x60f3d9, x - 3, y - 6, 6, 3);
-      rect(0xa4a6c6, side < 0 ? x - 19 : x + 7, y - 5, 12, 4);
+      const metal = level === 3 ? 0xf0b871 : level === 2 ? 0xada0b5 : 0x9a97ad;
+      polygon(0x151522, [[x-15,y+11],[x-12,y+3],[x+12,y+3],[x+15,y+11]]);
+      rect(0x585064, x-12,y+7,24,3);
+      rect(0x8f8299,x-8,y+4,16,3);
+      polygon(0x161624, [[x-11,y+3],[x-11,y-7],[x-5,y-13],[x+7,y-13],[x+11,y-7],[x+10,y+1],[x+4,y+3]]);
+      polygon(metal, [[x-8,y-6],[x-4,y-10],[x+6,y-10],[x+9,y-5],[x+6,y-2],[x-8,y-2]]);
+      rect(0x65f0d3,x-4,y-4,6,2);
+      rect(0x201e31,side<0?x-24:x+6,y-7,18,7);
+      rect(metal,side<0?x-23:x+7,y-6,16,3);
+      rect(level>1?0x81ffd9:0xf1b77d,x+side*21-1,y-6,3,4);
     };
 
     run.floors.forEach((level, i) => {
       const y = ground - (i + 1) * story;
-      rect(0x1b2035, cx - 53, y, 106, story);
-      rect(0x333650, cx - 42, y + 9, 84, story - 14);
-      rect(0x56516e, cx - 55, y, 11, story);
-      rect(0x56516e, cx + 44, y, 11, story);
-      rect(0xadabc6, cx - 59, y, 118, 5);
-      rect(0x6c6986, cx - 59, y + 5, 118, 5);
+            polygon(0x141421, [[cx-62,y+9],[cx-54,y],[cx+54,y],[cx+62,y+9],[cx+59,y+story],[cx-59,y+story]]);
+      rect(0x24222f, cx - 53, y, 106, story);
+      rect(0x332b3c, cx - 42, y + 9, 84, story - 14);
+      rect(0x625465, cx - 55, y, 11, story);
+      rect(0x625465, cx + 44, y, 11, story);
+      rect(0xb5a2ad, cx - 59, y, 118, 5);
+      rect(0x665768, cx - 59, y + 5, 118, 5);
       rect(0x23243c, cx - 59, y + 10, 118, 3);
       rect(0x43cbbd, cx - 18, y + 11, 36, 2);
       rect(0x77748e, cx - 55, y + 25, 4, 13);
@@ -168,7 +172,15 @@ class TowerScene extends Phaser.Scene {
         rect(0x496072, cx + side * 35 - 3, y + 20, 6, 2);
       }
       rect(0x271f36, cx - 43, y + story - 5, 86, 3);
+      for (const side of [-1, 1]) {
+        const x = cx + side * 48;
+        rect(0x231f2c, x-2, y+14, 4, story-19);
+        rect(0xa38993, x-1, y+17, 2, 4);
+        rect(0xd39d67, x-2, y+story-11, 4, 2);
+      }
       if (!i) {
+        g.fillStyle(0x35efb5, .07).fillCircle(cx, ground-22, 39);
+        g.fillStyle(0x35efb5, .11).fillCircle(cx, ground-22, 26);
         rect(0x1b3744, cx - 20, ground - 35, 40, 33);
         rect(0x2eb4aa, cx - 12, ground - 33, 24, 28);
         rect(0x5afce4, cx - 8, ground - 30, 16, 22, .76 + .24 * Math.sin(time / 220) ** 2);
@@ -200,30 +212,38 @@ class TowerScene extends Phaser.Scene {
       const x = enemyX(e.side, e.distance);
       const y = e.air ? airY + Math.round(4 * Math.sin(time / 110 + x)) : ground - 14;
       const toward = -e.side;
+      const shell = (color, points, alpha = 1) => polygon(color, points.map(([dx,dy]) => [x+dx*toward, y+dy]), alpha);
       if (e.air) {
-        const wing = 4 * Math.sin(time / 38 + x);
-        line(0xe3b4ff, x, y - 4, x - 10, y - 14 + wing, 3);
-        line(0xf4ceff, x + 1, y - 4, x + 10, y - 17 - wing, 3);
+        const wing = Math.round(6 * Math.sin(time / 40 + x));
+        shell(0x9582bf, [[-7,0],[-16,-17+wing],[-8,-15+wing],[1,-4]], .8);
+        shell(0xc9b7ea, [[-5,-1],[-4,-21-wing],[7,-17-wing],[4,-6],[0,0]], .85);
+        shell(0xf6d9ff, [[-3,-5],[-2,-19-wing],[1,-15-wing]], .85);
+        line(0x894d9a, x-5*toward,y+2,x-14*toward,y+8,2);
+        shell(0x634165, [[-13,1],[-7,-5],[3,-5],[12,-2],[15,2],[6,5],[-8,5]]);
+        shell(0xd989ad, [[-9,-2],[-3,-6],[6,-5],[10,-1],[2,1]]);
       } else {
-        const stride = Math.round(2 * Math.sin(time / 75 + x));
-        for (const offset of [-8, 0, 8]) line(0x9962c1, x + offset, y + 4, x + offset + stride, y + 11, 2);
+        const stride = Math.round(3 * Math.sin(time / 64 + x));
+        for (const offset of [-9,-2,7]) {
+          line(0x966080,x+offset,y+4,x+offset+stride+2,y+11,2);
+          line(0x603a58,x+offset+stride+2,y+11,x+offset+stride-2,y+12,2);
+        }
+        shell(0x4f304e, [[-18,5],[-13,-6],[-6,-11],[4,-10],[11,-5],[15,-4],[18,1],[14,6],[-7,7]]);
+        shell(0x9f557e, [[-15,-1],[-10,-8],[-4,-10],[3,-9],[10,-5],[5,-2],[-3,0]]);
+        shell(0xd58b98, [[-11,-7],[-4,-12],[-2,-10],[-5,-8]]);
+        shell(0x201825, [[14,2],[21,0],[18,4],[14,5]]);
       }
-      rect(0x382547, x - 12, y - 5, 24, 12);
-      rect(e.air ? 0xc383dc : 0xa468c3, x - 9, y - 7, 18, 10);
-      rect(0xdca1e8, x - 6, y - 8, 9, 3);
-      rect(0x6b3d8a, x - toward * 7 - 2, y - 6, 4, 6);
-      rect(0x774693, x + toward * 3 - 2, y - 6, 3, 6);
-      line(0xd198db, x + toward * 8, y - 5, x + toward * 14, y - 9, 1);
-      rect(0xffc4ef, x + toward * 10 - 1, y - 1, 3, 3);
+      rect(0xffbd96, x+toward*11-1, y-1, 3, 2);
       if (e.hp < e.maxHp) {
         rect(0x3a2549, x - 10, y - 19, 20, 2);
         rect(0xf7a3d1, x - 10, y - 19, Math.max(1, Math.round(20 * e.hp / e.maxHp)), 2);
       }
     }
-    for (const shot of run.shots) {
+    // A final shot can outlive the simulation phase, but never the combat view.
+    for (const shot of run.phase === 'fight' ? run.shots : []) {
       const x = enemyX(shot.side, shot.distance);
       const y = shot.air ? airY : ground - 14;
-      line(0x49dbc4, cx + 79 * shot.side, (shot.floor ? ground - (shot.floor + 1) * story + 33 : ground - 19), x, y, 2);
+      line(0x2f776d, cx + 79 * shot.side, (shot.floor ? ground - (shot.floor + 1) * story + 33 : ground - 19), x, y, 6);
+      line(0x9bffe5, cx + 79 * shot.side, (shot.floor ? ground - (shot.floor + 1) * story + 33 : ground - 19), x, y, 2);
       rect(0xffce8f, x - 2, y - 2, 4, 4);
     }
   }
@@ -231,5 +251,5 @@ class TowerScene extends Phaser.Scene {
 
 new Phaser.Game({
   type: Phaser.CANVAS, parent: host, width: 960, height: 510,
-  scene: TowerScene, pixelArt: true, banner: false, backgroundColor: '#18162e',
+  scene: TowerScene, pixelArt: true, banner: false, transparent: true,
 });

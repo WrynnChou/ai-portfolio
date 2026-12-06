@@ -6,7 +6,7 @@
 
 ## 技术与文件
 
-- Phaser 3.90 Canvas、JavaScript ES 模块与 Vite。所有游戏图形由项目代码绘制。
+- Phaser 3.90 Canvas、JavaScript ES 模块与 Vite。塔身、敌人和战斗特效由项目代码绘制，异星远景使用原创生成图 art/ash-basin.png。
 - `rules.js` 维护六波敌人、资源、炮塔攻击和通关状态，可以在 Node 中独立运行。
 - `main.js` 将状态绘制成侧视战场，并处理页面操作。手机端缩短可见进攻通道，使高塔仍占足够屏幕高度。
 - `index.html` 和 `style.css` 维护原生可聚焦按钮、状态和响应式布局。
