@@ -93,7 +93,7 @@ def main():
         if code in szse_codes:
             shares[str(record['日期'])[:10], code] = decimal(record['基金份额'])
     for code in sorted(sse_codes | szse_codes):
-        frame = fetch(ak.fund_etf_fund_info_em, fund=code, start_date=nav_start, end_date=end)
+        frame = fetch(ak.fund_exchange_nav_hist_em, fund=code, start_date=nav_start, end_date=end)
         for record in frame.to_dict('records'):
             navs[str(record['净值日期'])[:10], code] = record['单位净值']
 
