@@ -85,8 +85,9 @@ def main():
         for record in frame.to_dict('records'):
             code, observed = str(record['基金代码']), str(record['统计日期'])[:10]
             if code in sse_codes and observed == day.isoformat():
-                # SSE scale is in ten thousand units; SZSE returns individual units.
-                shares[observed, code] = decimal(record['基金份额']) * 10000
+                # On the SSE website the scale is in ten thousand units. The pinned
+                # AkShare adapter converts it to units before returning the frame.
+                shares[observed, code] = decimal(record['基金份额'])
     frame = fetch(ak.fund_scale_daily_szse, start_date=start, end_date=end, symbol='ETF')
     for record in frame.to_dict('records'):
         code = str(record['基金代码'])
