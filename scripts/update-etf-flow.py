@@ -99,6 +99,11 @@ def main():
             navs[str(record['净值日期'])[:10], code] = record['单位净值']
 
     snapshot = build_snapshot(previous, sessions, shares, navs)
+    if latest == previous['dates'][-1]:
+        # On the bootstrap date the independently sourced closing shares should agree.
+        for saved, fetched in zip(previous['funds'], snapshot['funds']):
+            if abs(saved[4] - fetched[4]) > 0.05:
+                raise ValueError(f'Closing shares disagree for {saved[2]}: {saved[4]} vs {fetched[4]}')
     temporary = DATA.with_suffix('.tmp')
     temporary.write_text(PREFIX + json.dumps(snapshot, ensure_ascii=False, indent=2) + ';\n', encoding='utf-8')
     temporary.replace(DATA)

@@ -28,8 +28,8 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: public/projects/etf-flow/data.js
-          key: etf-flow-v1-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: etf-flow-v1-
+          key: etf-flow-v2-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: etf-flow-v2-
       - name: Check whether initial live ETF data is needed
         id: etf-bootstrap
         run: |
@@ -60,7 +60,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: public/projects/etf-flow/data.js
-          key: etf-flow-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          key: etf-flow-v2-${{ github.run_id }}-${{ github.run_attempt }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
