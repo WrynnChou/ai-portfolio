@@ -69,6 +69,16 @@ function begin(g) {
   say(g,'进入战斗。公开先攻：'+g.order.map(x=>identify(g,x.id).name+' '+x.score).join('、'));
   settleTurn(g);
 }
+function startSolo(g) {
+  // A single initiative list survives discovery, combat and evacuation.
+  // Hidden opponents are skipped until someone discovers the tower interior.
+  g.phase='battle';
+  g.order=Object.entries({...g.pawns,...g.enemies}).map(([id])=>({id,score:die(),tie:randomInt(1000000)}))
+    .sort((a,b)=>b.score-a.score || Number(Boolean(g.pawns[b.id]))-Number(Boolean(g.pawns[a.id])) || b.tie-a.tie);
+  Object.assign(g,{turn:0,round:1,move:true,action:true});
+  say(g,'第 1 轮开始。每枚棋子依先攻顺序行动。');
+  settleSolo(g);
+}
 function finish(g,reason) {
   g.phase='end';
   say(g,'冒险结算 · '+reason);
@@ -78,7 +88,7 @@ function check(g) {
   if (Object.values(g.pawns).every(p=>!alive(p))) return finish(g,'全队倒地');
   if (Object.values(g.civilians).every(p=>p.area==='street') &&
       Object.values(g.pawns).every(p=>p.area==='street')) return finish(g,'所有人抵达街口');
-  if (g.phase==='battle' && !Object.values(g.enemies).some(alive)) {
+  if (g.phase==='battle' && !g.solo && !Object.values(g.enemies).some(alive)) {
     g.phase='explore'; g.dry=null;
     say(g,'冲突结束，恢复自由行动。仍可继续撤离。');
   }
@@ -94,8 +104,46 @@ function strike(g,a,b,bonus) {
   say(g,target.name+'受到 '+damage+' 点伤害'+(target.hp?'。':'，倒地。'));
 }
 function stepTurn(g) {
-  if (++g.turn>=g.order.length) { g.turn=0; g.round++; advance(g); }
+  if (++g.turn>=g.order.length) {
+    g.turn=0; g.round++; advance(g);
+    if(g.solo) say(g,'第 '+g.round+' 轮开始。');
+  }
   g.move=true; g.action=true;
+}
+function settleSolo(g) {
+  check(g);
+  if(g.phase!=='battle')return;
+  if(Object.values(g.pawns).some(p=>!p.ai&&alive(p)))g.downSince=null;
+  else {
+    g.downSince??=g.round;
+    if(g.round-g.downSince>=4){finish(g,'队友未能及时救起你');return;}
+  }
+  // Incapacitated or hidden figures never block the initiative queue.
+  for(let i=0;i<g.order.length;i++){
+    const id=g.order[g.turn].id, pawn=identify(g,id);
+    if(alive(pawn)&&(g.pawns[id]||g.revealed)){
+      pawn.protect=null;
+      return;
+    }
+    stepTurn(g);
+  }
+}
+function enemyTurn(g,p) {
+  const players=Object.values(g.pawns).filter(alive);
+  const target=players.find(x=>x.area===p.area);
+  if(p.id==='blocker'&&p.area==='bell'&&players.some(x=>x.area==='stairs')&&(!target||g.round%2===1)){
+    p.block=true;
+    say(g,p.name+'堵住通往钟室的楼梯口。');
+    return;
+  }
+  p.block=false;
+  if(target){strike(g,p,target,2);return;}
+  const nearby=players.find(x=>difficulty(g,edgeBetween(p.area,x.area))===0&&x.area!=='street');
+  if(nearby){
+    p.area=nearby.area; say(g,p.name+'追到'+areas[p.area]+'。'); strike(g,p,nearby,2);
+  }else{
+    p.left=true; say(g,p.name+'停止追赶。');
+  }
 }
 function settleTurn(g) {
   // NPC 回合由服务器即时结算，只有玩家回合等待输入。
@@ -104,26 +152,7 @@ function settleTurn(g) {
     if (g.phase!=='battle') break;
     const id=g.order[g.turn].id, p=identify(g,id);
     if (g.pawns[id] && alive(p)) { p.protect=null; return; }
-    if (alive(p)) {
-      const players=Object.values(g.pawns).filter(alive);
-      const target=players.find(x=>x.area===p.area);
-      if (p.id==='blocker' && p.area==='bell' &&
-          players.some(x=>x.area==='stairs') && (!target || g.round%2===1)) {
-        p.block=true;
-        say(g,p.name+'堵住通往钟室的楼梯口。');
-      } else {
-        p.block=false;
-        if (target) strike(g,p,target,2);
-        else {
-          const nearby=players.find(x=>difficulty(g,edgeBetween(p.area,x.area))===0 && x.area!=='street');
-          if (nearby) {
-            p.area=nearby.area; say(g,p.name+'追到'+areas[p.area]+'。'); strike(g,p,nearby,2);
-          } else {
-            p.left=true; say(g,p.name+'停止追赶。');
-          }
-        }
-      }
-    }
+    if(alive(p))enemyTurn(g,p);
     check(g);
     if (g.phase==='battle') stepTurn(g);
   }
@@ -136,13 +165,16 @@ function discover(g,p) {
   say(g,alert?'钟架旁躲着一个孩子。你听见帘后有靴子擦过地板。':'钟架旁躲着一个孩子。一个持棍者突然掀开帘子。');
   if (!alert && Object.values(g.enemies).some(alive)) begin(g);
 }
-function makeGame(members,scenario) {
+function makeGame(members,scenario,solo=false) {
   const trial=scenario==='trial';
-  const pawns=Object.fromEntries(Object.values(members).map(id=>[id,{
-    id,...sheets[id],hp:sheets[id].max,area:trial?(id==='ning'?'stairs':id==='luo'?'street':'bell'):'street',aid:2
+  const humans=Object.values(members);
+  const pawns=Object.fromEntries((solo?Object.keys(sheets):humans).map(id=>[id,{
+    ai:!humans.includes(id),
+    id,...sheets[id],hp:sheets[id].max,
+    area:trial?(id==='ning'&&!solo?'stairs':id==='luo'?'street':'bell'):'street',aid:2
   }]));
   return {
-    phase:'explore',water:trial?2:0,effort:0,revealed:trial,rope:trial,guard:false,
+    solo,phase:'explore',water:trial?2:0,effort:0,revealed:trial,rope:trial,guard:false,
     pawns,enemies:{
       club:{id:'club',name:'持棍者',hp:4,max:4,damage:2,area:'bell'},
       blocker:{id:'blocker',name:'堵路者',hp:4,max:4,damage:2,area:'bell'}},
@@ -230,10 +262,12 @@ function apply(g,id,input) {
       major(); p.spent=true;g.dry=input.target; say(g,'洛暂时压住了楼梯的水流。'); break;
     }
     case 'withdraw':
+      if(g.solo)turn();
       insist(Object.values(g.pawns).every(x=>x.area==='street'||!alive(x)),'存活队友抵达街口后才能结束撤离');
       finish(g,'队伍结束救援'); break;
     case 'end':
-      insist(inBattle,'当前不是战斗');turn();stepTurn(g);settleTurn(g);break;
+      insist(inBattle,'当前没有进行回合');turn();stepTurn(g);
+      if(g.solo)settleSolo(g);else settleTurn(g);break;
     default: throw Error('请选择一个可结算的行动，或使用队伍聊天');
   }
   check(g);
@@ -244,7 +278,9 @@ function view(room,token) {
   let game=null;
   if(g) {
     const {enemies,civilians,...rest}=g;
-    game={...rest,
+    const order=!g.revealed&&g.order?g.order.filter(x=>g.pawns[x.id]):g.order;
+    const turn=order&&g.order?order.findIndex(x=>x.id===g.order[g.turn].id):g.turn;
+    game={...rest,order,turn,
       enemies:g.revealed?enemies:{},
       civilians:g.revealed||g.phase==='end'?civilians:{},
       routes:edges.map(e=>[e[0],e[1],difficulty(g,e)===Infinity?-1:difficulty(g,e)])
@@ -258,10 +294,87 @@ const boardAssets = new Map([
   ['/board.png',['./board.png','image/png']]
 ].map(([path,[file,type]])=>[path,{type,bytes:readFileSync(new URL(file,import.meta.url))}]));
 const clients=new Map();
+const botTimers=new Map();
+function routeTo(g,p,destination) {
+  // Only five regions. A weighted search prefers clear routes to risky climbs.
+  const pending=[{area:p.area,cost:0,first:null}],visited=new Set();
+  while(pending.length){
+    pending.sort((a,b)=>a.cost-b.cost);
+    const node=pending.shift();
+    if(node.area===destination)return node.first;
+    if(visited.has(node.area))continue;
+    visited.add(node.area);
+    for(const edge of edges){
+      const next=edge[0]===node.area?edge[1]:edge[1]===node.area?edge[0]:null;
+      if(!next||visited.has(next))continue;
+      if(edge[2]==='upper'&&g.enemies.blocker.block&&alive(g.enemies.blocker)&&!g.action)continue;
+      const help=Object.values(g.pawns).some(x=>x!==p&&alive(x)&&x.area===next);
+      const dc=difficulty(g,edge,Boolean(p.carry),help);
+      if(Number.isFinite(dc))pending.push({area:next,cost:node.cost+1+(dc?2:0),first:node.first??next});
+    }
+  }
+  return null;
+}
+function allyTurn(g,p) {
+  const act=(kind,target)=>apply(g,p.id,{kind,target});
+  const teammates=Object.values(g.pawns);
+  const freeTargets=Object.values(g.civilians).filter(x=>x.area!=='street'&&
+    !teammates.some(y=>y.carry===x.id));
+  const injured=teammates.find(x=>x!==p&&x.area===p.area&&
+    (!x.hp&&!x.revived||p.id==='ning'&&p.aid&&x.hp<=x.max-3));
+  if(injured&&(p.id!=='ning'||p.aid))act('heal',injured.id);
+
+  let rescue=g.revealed?freeTargets.find(x=>x.area===p.area)||freeTargets[0]:null;
+  if(g.action&&!p.carry&&rescue?.area===p.area){act('escort',rescue.id);rescue=null;}
+  if(g.action&&!g.rope&&(p.area==='bell'||p.area==='window'))act('rope');
+  const enemy=Object.values(g.enemies).find(x=>g.revealed&&alive(x)&&
+    (p.area===x.area||p.ranged&&difficulty(g,edgeBetween(p.area,x.area))===0));
+  if(g.action&&enemy&&!p.carry)act('attack',enemy.id);
+  if(g.phase==='end')return;
+  if(p.carry&&p.area==='street')act('release');
+  const fallen=teammates.find(x=>!x.hp&&x.area!=='street'&&!teammates.some(y=>y.carry===x.id));
+  if(g.action&&!p.carry&&fallen?.area===p.area)act('escort',fallen.id);
+  const holdingRope=p.id==='luo'&&p.area==='street'&&g.rope&&teammates.some(
+    x=>x!==p&&alive(x)&&(x.carry||x.area==='bell'||x.area==='window'));
+  const destination=p.carry?'street':holdingRope?'street':rescue?.area||
+    (!g.revealed?'bell':fallen?.area||'street');
+  const next=routeTo(g,p,destination);
+  if(g.move&&next)act('move',next);
+  if(g.phase==='end')return;
+  const arrived=g.revealed&&freeTargets.find(x=>x.area===p.area&&x.area!=='street'&&
+    !teammates.some(y=>y.carry===x.id));
+  if(g.action&&!p.carry&&arrived)act('escort',arrived.id);
+  if(p.area==='street'&&p.carry)act('release');
+}
+function scheduleBot(room) {
+  if(botTimers.has(room.code))return;
+  const g=room.game;
+  if(!g?.solo||g.phase!=='battle')return;
+  const id=g.order[g.turn].id;
+  if(g.pawns[id]&&!g.pawns[id].ai)return;
+  // Publish each automated turn separately so clients can highlight and animate it.
+  botTimers.set(room.code,setTimeout(()=>{
+    botTimers.delete(room.code);
+    if(room.game!==g){scheduleBot(room);return;}
+    const pawn=identify(g,id);
+    const before=g.log.length;
+    try{
+      if(g.pawns[id])allyTurn(g,pawn);
+      else enemyTurn(g,pawn);
+    }catch(error){
+      console.error('AI '+id+': '+error.message);
+    }
+    if(g.log.length===before)say(g,pawn.name+'待命。');
+    check(g);
+    if(g.phase==='battle'){stepTurn(g);settleSolo(g);}
+    room.version++;publish(room);
+  },650).unref());
+}
 function publish(room) {
   save();
   for(const [response,client] of clients) if(client.code===room.code)
     response.write('data: '+JSON.stringify(view(room,client.token))+'\n\n');
+  scheduleBot(room);
 }
 async function body(req) {
   let data='';
@@ -332,8 +445,10 @@ const server=http.createServer(async(req,res)=>{
       if(input.kind==='start'){
         insist(token===room.host&&!room.game,'只有房主能开始新一局');
         insist(Object.keys(room.members).length>=2 || input.solo===true,'至少需要两位玩家，可选择单人试玩');
-        room.game=makeGame(room.members,input.scenario);
-        if(input.scenario==='trial') begin(room.game);
+        const solo=Object.keys(room.members).length===1&&input.solo===true;
+        room.game=makeGame(room.members,input.scenario,solo);
+        if(solo)startSolo(room.game);
+        else if(input.scenario==='trial')begin(room.game);
       } else if(input.kind==='reset'){
         insist(token===room.host&&room.game?.phase==='end','只有房主能在结算后返回大厅');
         room.game=null;
@@ -356,3 +471,4 @@ setInterval(()=>{for(const response of clients.keys()) response.write(': keepali
 
 const port=Number(process.env.PORT||4173);
 server.listen(port,process.env.GAME_HOST||'0.0.0.0',()=>console.log('涨水的钟楼  http://localhost:'+port));
+for(const room of Object.values(rooms))scheduleBot(room);

@@ -144,7 +144,7 @@ function renderBoard(g,pawns,p,current,canMove,areas){
   const queue=$('initiative');queue.replaceChildren();
   if(g.phase==='battle')for(const {id,score} of g.order){
     const actor=pawns[id];if(!actor)continue;
-    const chip=add(queue,'span',actor.name+' '+score,'init'+(id===current?' active':''));
+    const chip=add(queue,'span',actor.name+(actor.ai?' · AI':'')+' '+score,'init'+(id===current?' active':''));
     if(id===current)chip.setAttribute('aria-current','step');
   }
   const animate=!matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -168,7 +168,7 @@ function renderBoard(g,pawns,p,current,canMove,areas){
       const cell=spriteCells[t.id]??6;
       piece.style.setProperty('--sprite-x',(cell%4)*100/3+'%');
       piece.style.setProperty('--sprite-y',Math.floor(cell/4)*100+'%');
-      const label=t.name+(t.hp===undefined?'':' · '+t.hp+'/'+t.max);
+      const label=t.name+(t.ai?' · AI 队友':'')+(t.hp===undefined?'':' · '+t.hp+'/'+t.max);
       piece.title=label;piece.setAttribute('role','img');piece.setAttribute('aria-label',label);
     }
     const route=g.routes.find(([a,b])=>a===p.area&&b===area||b===p.area&&a===area);
@@ -206,6 +206,7 @@ function render(){
     const lobby=$('lobby');lobby.replaceChildren();
     add(lobby,'h2','房间 '+state.code);
     add(lobby,'p','已入席：'+members.map(x=>sheets[x].name).join('、'));
+    if(members.length===1)add(lobby,'p','单人开局后，其余三名队友由游戏操作。','muted');
     const share=new URL(location.href);share.search='?room='+state.code;
     const field=add(lobby,'input','');field.value=share.href;field.readOnly=true;field.setAttribute('aria-label','邀请链接');field.onfocus=()=>field.select();
     const row=add(lobby,'div','','section row');
@@ -222,7 +223,7 @@ function render(){
   $('chat').hidden=ended;
   $('water').textContent='洪水 '+g.water+' / 3 · '+state.water[g.water]+(battle?' · 第 '+g.round+' 轮':' · 耗时行动 '+g.effort+' / 2');
   renderBoard(g,pawns,p,current,myTurn&&!ended&&p.hp>0&&(!battle||g.move),areas);
-  $('turn').textContent=ended?'冒险结束':battle?'当前行动：'+pawns[current].name+(myTurn?'（你）':'')+' · 移动 '+Number(g.move)+' / 1 · 主要行动 '+Number(g.action)+' / 1':'自由探索';
+  $('turn').textContent=ended?'冒险结束':battle?(myTurn?'你的回合 · 移动 '+Number(g.move)+' / 1 · 行动 '+Number(g.action)+' / 1':pawns[current].name+'行动中'):'自由探索';
   const actions=$('actions');actions.replaceChildren();
   if(!ended&&myTurn&&p.hp>0){
     const major=add(actions,'div','','row section');
@@ -251,7 +252,7 @@ function render(){
     }
     if(battle)button(actions,'结束回合',()=>send('end'), 'primary');
   }
-  if(!ended&&p.area==='street'&&Object.values(g.pawns).every(x=>x.area==='street'||!x.hp))
+  if(!ended&&(!g.solo||myTurn)&&p.area==='street'&&Object.values(g.pawns).every(x=>x.area==='street'||!x.hp))
     button(actions,'结束救援并结算',()=>send('withdraw'));
   const log=$('log');
   if(log.dataset.room!==state.code||log.dataset.length!==String(g.log.length)||log.firstElementChild?.textContent!==g.log[0]){
