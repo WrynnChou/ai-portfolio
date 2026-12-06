@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>霓虹贪吃蛇 · Cyber Snake</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <button id="mute-btn" type="button">🔊 音乐开</button>
+
+  <h1>霓 虹 贪 吃 蛇</h1>
+
+  <div class="hud">
+    <span><span class="label">分数</span><span id="score">0</span></span>
+    <span><span class="label">最高</span><span id="best">0</span></span>
+    <span><span class="label">关卡</span><span id="level">1</span></span>
+    <span><span class="label">金币</span><span id="coins">0</span></span>
+  </div>
+  <div id="effects"></div>
+  <div id="boss-hud" class="hidden">
+    <span id="boss-name">👹 鬼脸墙</span>
+    <div id="boss-hp-track"><div id="boss-hp-fill"></div></div>
+    <span id="boss-hp-text"></span>
+  </div>
+
+  <div class="stage">
+    <canvas id="game-canvas" width="576" height="432"></canvas>
+    <div id="level-banner"></div>
+    <div id="shield-toast"></div>
+    <div id="levelintro-panel" class="overlay hidden">
+      <div id="levelintro-title">霓虹入口</div>
+      <div id="levelintro-detail"></div>
+      <button id="levelintro-btn" type="button">开始本关</button>
+      <div id="levelintro-hint">按 空格 / 回车 或点击开始</div>
+    </div>
+    <div id="upgrade-panel" class="overlay hidden">
+      <div id="upgrade-title">选 择 升 级</div>
+      <div id="upgrade-options"></div>
+      <div id="upgrade-hint">按 1 / 2 / 3 或点击选择</div>
+    </div>
+    <div id="levelclear-panel" class="overlay hidden">
+      <div id="levelclear-title">关 卡 完 成</div>
+      <div id="levelclear-detail"></div>
+      <button id="levelclear-btn" type="button">进入下一关</button>
+    </div>
+    <div id="overlay" class="overlay">
+      <div id="overlay-title">霓 虹 贪 吃 蛇</div>
+      <div id="overlay-detail">方向键 / WASD 控制移动<br>吃掉粉色能量球，别撞上墙和自己</div>
+      <button id="start-btn" type="button">开始游戏</button>
+      <div id="level-select-wrap">
+        <div id="level-select-status"></div>
+        <div id="level-select"></div>
+      </div>
+      <button id="shop-btn" type="button">商 城</button>
+    </div>
+    <div id="shop-panel" class="overlay hidden">
+      <div id="shop-title">皮 肤 商 城</div>
+      <div id="shop-coins">金币余额：<span class="hl">0</span></div>
+      <div id="shop-list"></div>
+      <button id="shop-back-btn" type="button">返 回</button>
+      <div id="shop-hint">金币通过对局得分获得（每 100 分 +1）· 购买后永久拥有</div>
+    </div>
+  </div>
+
+  <p class="hint">方向键 / WASD 移动 · 空格 开始 / 确认入场 / 确认进关 / 重开 · 触屏滑动 · 金色技能点 = 三选一升级 · 狂暴模式得分 ×2 · 第 3 关吃红点削弱鬼脸墙 Boss</p>
+
+  <script src="game-logic.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

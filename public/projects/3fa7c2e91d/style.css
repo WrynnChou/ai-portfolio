@@ -1,0 +1,508 @@
+/* 赛博朋克霓虹主题 */
+:root { --accent: #00ffcc; } /* 关卡主色调，game.js 按关卡切换 */
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: #05050f;
+  color: #c8f7ff;
+  font-family: "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  position: relative;
+}
+
+/* 背景辉光氛围 */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 20% 10%, rgba(0, 255, 204, 0.10), transparent 55%),
+    radial-gradient(ellipse at 80% 90%, rgba(255, 45, 149, 0.10), transparent 55%),
+    radial-gradient(ellipse at 50% 50%, rgba(140, 60, 255, 0.06), transparent 60%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* 全屏扫描线 / 故障艺术点缀 */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.02) 0px,
+    rgba(255, 255, 255, 0.02) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+  pointer-events: none;
+  z-index: 10;
+  animation: flicker 4s infinite steps(1);
+}
+
+@keyframes flicker {
+  0%, 100% { opacity: 1; }
+  92% { opacity: 1; }
+  93% { opacity: 0.4; transform: translateX(2px); }
+  94% { opacity: 1; transform: none; }
+}
+
+h1 {
+  font-size: 28px;
+  letter-spacing: 8px;
+  margin-bottom: 12px;
+  color: #00ffcc;
+  text-shadow: 0 0 12px #00ffcc, 0 0 40px rgba(0, 255, 204, 0.5);
+  z-index: 1;
+  animation: glitch 6s infinite;
+}
+
+@keyframes glitch {
+  0%, 100% { text-shadow: 0 0 12px #00ffcc, 0 0 40px rgba(0,255,204,.5); }
+  95% { text-shadow: -2px 0 #ff2d95, 2px 0 #00ffcc; }
+  96% { text-shadow: 2px 0 #ff2d95, -2px 0 #00ffcc; }
+}
+
+.hud {
+  display: flex;
+  gap: 32px;
+  margin-bottom: 12px;
+  font-size: 16px;
+  z-index: 1;
+}
+
+.hud .label { color: #8a7fb8; margin-right: 6px; }
+#score { color: var(--accent); text-shadow: 0 0 8px var(--accent); font-weight: bold; }
+#best  { color: #ff2d95; text-shadow: 0 0 8px #ff2d95; font-weight: bold; }
+#level { color: #c8f7ff; text-shadow: 0 0 8px var(--accent); font-weight: bold; }
+
+#effects {
+  height: 18px;
+  margin-bottom: 6px;
+  font-size: 12px;
+  letter-spacing: 2px;
+  color: #9fd8e8;
+  z-index: 1;
+}
+
+#coins { color: #ffd54a; text-shadow: 0 0 8px #ffd54a; font-weight: bold; }
+
+/* ---------- V7 封面关卡选择：已解锁直达该关入场界面，未解锁置灰 🔒 ---------- */
+#level-select-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+#level-select-status { font-size: 13px; color: #9fd8e8; letter-spacing: 2px; }
+#level-select { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.level-btn { font-size: 14px; letter-spacing: 2px; padding: 8px 20px; }
+.level-btn.locked,
+.level-btn[disabled] {
+  background: transparent;
+  color: #6b6390;
+  border: 1px solid rgba(138, 127, 184, 0.35);
+  box-shadow: none;
+  cursor: default;
+}
+.level-btn.locked:hover,
+.level-btn[disabled]:hover { transform: none; box-shadow: none; }
+
+/* 皮肤商城 */
+#shop-title {
+  font-size: 26px;
+  letter-spacing: 8px;
+  color: #ffd54a;
+  text-shadow: 0 0 14px #ffd54a, 0 0 50px rgba(255, 213, 74, 0.4);
+}
+
+#shop-coins { font-size: 16px; color: #9fd8e8; letter-spacing: 2px; }
+
+#shop-list {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: 560px;
+}
+
+.skin-card {
+  width: 100px;
+  padding: 14px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+  font-family: inherit;
+  font-size: 13px;
+  letter-spacing: 1px;
+  color: #c8f7ff;
+  background: rgba(10, 10, 26, 0.92);
+  border: 1px solid rgba(138, 127, 184, 0.5);
+  border-radius: 6px;
+}
+
+.skin-card.equipped { border-color: #ffd54a; box-shadow: 0 0 16px rgba(255, 213, 74, 0.5); }
+.skin-card.affordable { border-color: var(--accent); box-shadow: 0 0 12px var(--accent); }
+
+.skin-swatch {
+  width: 44px;
+  height: 30px;
+  border-radius: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+
+.skin-swatch i {
+  display: block;
+  border-radius: 3px;
+}
+
+.skin-swatch .sw-head { width: 16px; height: 16px; }
+.skin-swatch .sw-body { width: 12px; height: 12px; opacity: 0.85; }
+
+.skin-name { font-weight: bold; color: #c8f7ff; }
+
+.skin-status { font-size: 11px; color: #8a7fb8; letter-spacing: 1px; }
+.skin-card.equipped .skin-status { color: #ffd54a; }
+.skin-card.affordable .skin-status { color: var(--accent); }
+
+.skin-action {
+  font-size: 12px;
+  letter-spacing: 2px;
+  padding: 6px 16px;
+  border-radius: 3px;
+}
+
+.skin-action[disabled] {
+  opacity: 0.45;
+  cursor: default;
+  box-shadow: none;
+}
+
+.skin-action[disabled]:hover { transform: none; }
+
+#shop-hint { font-size: 12px; color: #6b6390; letter-spacing: 2px; }
+
+/* 封面双按钮：开始 + 商城 */
+#overlay button + button { margin-top: -6px; }
+#shop-btn {
+  background: transparent;
+  color: #ffd54a;
+  border: 1px solid rgba(255, 213, 74, 0.6);
+  box-shadow: 0 0 12px rgba(255, 213, 74, 0.3);
+}
+#shop-btn:hover { box-shadow: 0 0 22px rgba(255, 213, 74, 0.6), 0 0 44px rgba(255, 45, 149, 0.3); }
+
+.stage {
+  position: relative;
+  z-index: 1;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  box-shadow:
+    0 0 20px rgba(0, 255, 204, 0.25),
+    0 0 60px rgba(140, 60, 255, 0.15),
+    inset 0 0 30px rgba(0, 0, 0, 0.6);
+  overflow: hidden;
+}
+
+canvas { display: block; }
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(5, 5, 18, 0.82);
+  backdrop-filter: blur(3px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  transition: opacity 0.25s ease;
+}
+
+.overlay.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+#overlay-title {
+  font-size: 30px;
+  letter-spacing: 6px;
+  color: #00ffcc;
+  text-shadow: 0 0 14px #00ffcc, 0 0 50px rgba(0, 255, 204, 0.4);
+  text-align: center;
+}
+
+#overlay-detail {
+  font-size: 15px;
+  line-height: 1.9;
+  color: #9fd8e8;
+  text-align: center;
+}
+
+.hl { color: #ff2d95; text-shadow: 0 0 8px #ff2d95; font-weight: bold; }
+
+button {
+  font-family: inherit;
+  font-size: 17px;
+  letter-spacing: 3px;
+  padding: 12px 44px;
+  color: #05050f;
+  background: linear-gradient(90deg, #00ffcc, #33e6ff);
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  box-shadow: 0 0 16px rgba(0, 255, 204, 0.6);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+button:hover {
+  transform: scale(1.05);
+  box-shadow: 0 0 26px rgba(0, 255, 204, 0.9), 0 0 50px rgba(255, 45, 149, 0.4);
+}
+
+#mute-btn {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 20;
+  font-size: 13px;
+  letter-spacing: 1px;
+  padding: 8px 16px;
+  background: transparent;
+  color: #00ffcc;
+  border: 1px solid rgba(0, 255, 204, 0.5);
+  box-shadow: 0 0 10px rgba(0, 255, 204, 0.25);
+}
+
+#mute-btn.muted { color: #8a7fb8; border-color: rgba(138, 127, 184, 0.4); box-shadow: none; }
+#mute-btn:hover { transform: none; box-shadow: 0 0 16px rgba(0, 255, 204, 0.5); }
+
+.hint {
+  margin-top: 14px;
+  font-size: 13px;
+  color: #6b6390;
+  letter-spacing: 2px;
+  z-index: 1;
+}
+
+/* 关卡切换横幅（非阻塞，短暂显示） */
+#level-banner {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 28px;
+  font-size: 17px;
+  font-weight: bold;
+  letter-spacing: 4px;
+  color: #05050f;
+  background: var(--accent);
+  border-radius: 4px;
+  box-shadow: 0 0 24px var(--accent);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+  z-index: 5;
+}
+#level-banner.show { opacity: 1; }
+
+/* 升级选择面板 */
+#upgrade-title {
+  font-size: 24px;
+  letter-spacing: 6px;
+  color: var(--accent);
+  text-shadow: 0 0 14px var(--accent), 0 0 50px rgba(140, 60, 255, 0.4);
+}
+
+#upgrade-options {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.upgrade-card {
+  width: 158px;
+  padding: 16px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+  font-family: inherit;
+  font-size: 15px;
+  letter-spacing: 2px;
+  line-height: 1.6;
+  color: #c8f7ff;
+  background: rgba(10, 10, 26, 0.92);
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  box-shadow: 0 0 14px var(--accent);
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.upgrade-card:hover {
+  transform: scale(1.06);
+  box-shadow: 0 0 26px var(--accent), 0 0 50px rgba(255, 45, 149, 0.35);
+}
+
+.upgrade-key {
+  font-size: 13px;
+  color: #8a7fb8;
+  border: 1px solid rgba(138, 127, 184, 0.5);
+  border-radius: 3px;
+  padding: 1px 8px;
+}
+
+.upgrade-name {
+  font-size: 17px;
+  font-weight: bold;
+  color: var(--accent);
+  text-shadow: 0 0 8px var(--accent);
+}
+
+.upgrade-desc { font-size: 12px; color: #9fd8e8; letter-spacing: 1px; }
+
+#upgrade-hint { font-size: 12px; color: #6b6390; letter-spacing: 2px; }
+
+/* 关卡结算面板 */
+#levelclear-title {
+  font-size: 26px;
+  letter-spacing: 6px;
+  color: #00ffcc;
+  text-shadow: 0 0 14px #00ffcc, 0 0 50px rgba(0, 255, 204, 0.4);
+}
+
+#levelclear-detail {
+  font-size: 15px;
+  line-height: 2.0;
+  color: #9fd8e8;
+  text-align: center;
+}
+
+/* 每关入场界面（levelintro）：标题 / 光效用本关主题色 var(--accent)，随关卡切换 */
+#levelintro-panel {
+  gap: 14px;
+}
+
+#levelintro-title {
+  font-size: 34px;
+  letter-spacing: 10px;
+  color: var(--accent);
+  text-shadow: 0 0 16px var(--accent), 0 0 60px var(--accent);
+  text-align: center;
+}
+
+#levelintro-detail {
+  font-size: 16px;
+  line-height: 2.2;
+  color: #9fd8e8;
+  text-align: center;
+}
+
+#levelintro-detail .final-tag {
+  color: #ffd54a;
+  text-shadow: 0 0 10px #ffd54a;
+  font-weight: bold;
+  letter-spacing: 2px;
+}
+
+#levelintro-detail .intro-tip {
+  font-size: 13px;
+  color: #6b6390;
+  letter-spacing: 2px;
+}
+
+#levelintro-hint { font-size: 12px; color: #6b6390; letter-spacing: 2px; }
+
+/* 护盾抵挡提示条：金色，居中偏上，短暂显示 */
+#shield-toast {
+  position: absolute;
+  top: 22%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 10px 30px;
+  font-size: 18px;
+  font-weight: bold;
+  letter-spacing: 3px;
+  color: #05050f;
+  background: #ffd54a;
+  border-radius: 4px;
+  box-shadow: 0 0 30px #ffd54a, 0 0 70px rgba(255, 213, 74, 0.5);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+  z-index: 6;
+}
+#shield-toast.show { opacity: 1; }
+
+/* 狂暴模式：容器红边框 + 红色辉光，画布红色调滤镜 */
+.stage.frenzy {
+  border-color: #ff3b3b;
+  box-shadow:
+    0 0 24px rgba(255, 45, 45, 0.55),
+    0 0 70px rgba(255, 45, 45, 0.25),
+    inset 0 0 30px rgba(0, 0, 0, 0.6);
+}
+.stage.frenzy canvas {
+  filter: saturate(1.5) contrast(1.08) hue-rotate(-18deg);
+}
+
+/* ---------- V6 Boss：血条 HUD / 震屏 ---------- */
+#boss-hud {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 6px 0 2px;
+  font-size: 13px;
+  letter-spacing: 2px;
+  color: #ff8a8a;
+  text-shadow: 0 0 8px rgba(255, 59, 48, 0.6);
+}
+#boss-hud.hidden { display: none; }
+#boss-hp-track {
+  width: 180px;
+  height: 10px;
+  border: 1px solid rgba(255, 59, 48, 0.6);
+  border-radius: 5px;
+  overflow: hidden;
+  background: rgba(255, 59, 48, 0.08);
+  box-shadow: 0 0 10px rgba(255, 59, 48, 0.35);
+}
+#boss-hp-fill {
+  display: block;
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, #ff3b30, #b26bff);
+  transition: width 0.2s ease;
+}
+
+/* Boss 崩坏 / 击破震屏（CSS 动画，画布保持格对齐） */
+.stage.shake { animation: stage-shake 0.35s linear both; }
+.stage.shake-big { animation: stage-shake-big 0.7s linear both; }
+@keyframes stage-shake {
+  0%, 100% { transform: translate(0, 0); }
+  20% { transform: translate(-6px, 3px); }
+  40% { transform: translate(5px, -4px); }
+  60% { transform: translate(-4px, -2px); }
+  80% { transform: translate(3px, 2px); }
+}
+@keyframes stage-shake-big {
+  0%, 100% { transform: translate(0, 0); }
+  15% { transform: translate(-10px, 6px); }
+  30% { transform: translate(9px, -7px); }
+  45% { transform: translate(-8px, -4px); }
+  60% { transform: translate(6px, 5px); }
+  75% { transform: translate(-4px, -2px); }
+}
