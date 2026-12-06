@@ -50,7 +50,7 @@ export const projects: Project[] = [
     ],
     // 已发布的 PWA 依赖这个路径及其 Service Worker 作用域。
     demoUrl: 'projects/9fc7508f4e/index.html',
-    githubPath: 'public/projects/9fc7508f4e',
+    githubPath: 'projects/hokkaido-trip',
     status: '在线',
     date: '2026.11',
     highlight: true,

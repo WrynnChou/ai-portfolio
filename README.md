@@ -9,7 +9,7 @@
 | 项目 | 简介 | 项目目录 |
 | --- | --- | --- |
 | 青岛慢游 | 面向手机的七天家庭旅行手册，含大字版行程和离线阅读 | [介绍与源码](public/projects/qingdao-guide/) |
-| 北海道跨年之旅 | 手机随行旅行助手，支持行程、预算和离线查阅 | [介绍与部署文件](public/projects/9fc7508f4e/) |
+| 北海道跨年之旅 | 手机随行旅行助手，支持行程、预算和离线查阅 | [介绍与源码](projects/hokkaido-trip/) |
 | 霓虹贪吃蛇 | 原生 JavaScript 和 Canvas 实现的闯关游戏 | [介绍与源码](public/projects/3fa7c2e91d/) |
 
 ## 本地运行
@@ -26,6 +26,7 @@ npm run dev
 ## 仓库结构
 
 - `src/` 包含作品集网站，项目卡片集中配置在 [src/data/projects.ts](src/data/projects.ts)。
+- `projects/` 存放需要独立构建的项目源码。
 - `public/projects/` 按项目存放可直接展示的网页及其资源，已有路径是线上链接的一部分。
 - `public/images/` 存放作品集卡片的封面。
 - 新项目的目录、文档、注释与发布要求见 [项目接入准则](AGENTS.md)。

@@ -1,0 +1,16 @@
+{
+  "name": "北海道跨年之旅 · 2026-2027",
+  "short_name": "北海道之旅",
+  "description": "两人的北海道跨年旅行：每日行程、天气、导航、攻略与应急信息",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f8fafc",
+  "theme_color": "#1e3a5f",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

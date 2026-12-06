@@ -11,6 +11,6 @@
 | [manifest.webmanifest](manifest.webmanifest)、[sw.js](sw.js) | PWA 安装配置、离线缓存和更新策略 |
 | [images/](images/)、[audio/](audio/)、[icons/](icons/) | 页面素材、日语短语音频和安装图标 |
 
-当前仓库提交的是部署版本，可编辑的 React/TypeScript 源码及其构建配置尚未归档。后续拿到源项目后，将源码归档到 `projects/hokkaido-trip/`，记录构建命令，再更新此目录中的完整部署产物。
+此目录存放线上部署版本。可编辑的 React/TypeScript 源码、构建命令和发布步骤见 [北海道项目源码](../../../projects/hokkaido-trip/)。
 
 在仓库根目录启动 `npm run dev`，访问终端给出的本地地址下的 `/projects/9fc7508f4e/index.html`。更新资源时检查 PWA 缓存版本，并保持演示路径及 Service Worker 作用域稳定。

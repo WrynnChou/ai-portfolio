@@ -1,0 +1,29 @@
+/* 行程页自定义样式 */
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 飘雪动画 */
+@keyframes snowfall {
+  0% {
+    transform: translateY(-10%) translateX(0);
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.7;
+  }
+  100% {
+    transform: translateY(420px) translateX(24px);
+    opacity: 0;
+  }
+}
+
+.snowflake {
+  animation: snowfall linear infinite;
+  top: -20px;
+}
