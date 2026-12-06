@@ -28,7 +28,7 @@ export const projects: Project[] = [
       '美食 / 拍照 / 伴手礼攻略与 Vlog 拍摄计划',
       '可添加到手机主屏，离线也能用',
     ],
-    demoUrl: 'projects/hokkaido/index.html',
+    demoUrl: 'projects/9fc7508f4e/index.html', // 随机路径：只凭门禁页进入，无法猜测
     status: '在线',
     date: '2026.11',
     highlight: true,
