@@ -1,0 +1,10 @@
+:root{color-scheme:dark;font-family:system-ui,"Microsoft YaHei",sans-serif;background:#0c0d19;color:#ececfb}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 0%,#24203b,transparent 70%);min-height:100dvh}
+main{max-width:1050px;margin:auto;padding:16px max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}h1{font-size:clamp(23px,4vw,34px);margin:0;letter-spacing:.15em}p{margin:0}header p,.hint{color:#aaa9c4;font-size:13px;margin-top:4px}
+#arena{position:relative;border:1px solid #716889;border-radius:12px;overflow:hidden;background:#17152d}#game{aspect-ratio:960/510}canvas{display:block;width:100%!important;height:100%!important;image-rendering:pixelated}
+#hud{position:absolute;inset:9px 9px auto;display:flex;justify-content:space-between;gap:5px;pointer-events:none}#hud span{white-space:nowrap;background:#101020e8;border:1px solid #6d658a;border-radius:6px;padding:6px 9px;font-weight:700;font-size:clamp(11px,2.5vw,15px)}#core{color:#66f9e0}#parts{color:#f3ce80}
+#controls{margin-top:11px;padding:10px;border:1px solid #403957;border-radius:10px;background:#171629}#status{min-height:24px;color:#d7cde9;font-size:14px;margin-bottom:7px}#actions{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+button{font:inherit;font-weight:700;min-height:43px;color:#f2eeff;background:#282442;border:1px solid #766291;border-radius:7px;cursor:pointer;touch-action:manipulation;padding:6px}button:hover:not(:disabled){background:#45365e}button:focus-visible{outline:2px solid #65fbe1;outline-offset:2px}button:disabled{opacity:.48;cursor:default}small{display:block;color:#d4c4ed;font-size:11px;margin-top:2px}
+#start{margin-top:8px;width:100%;background:#63f3de;color:#072522;border-color:#98ffee}#start:hover:not(:disabled){background:#a0ffee}.hint{margin-top:8px;text-align:center}
+@media(max-width:620px){#game{aspect-ratio:440/500}#actions{grid-template-columns:repeat(2,1fr)}.hint span{display:none}}

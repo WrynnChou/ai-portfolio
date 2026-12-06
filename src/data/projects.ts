@@ -16,6 +16,23 @@ export interface Project {
 
 export const projects: Project[] = [
   {
+    id: 'rift-tower',
+    title: '裂隙高塔',
+    subtitle: '2D 横版塔防 · 左右陆空虫潮',
+    description: '从一层前哨开始向上筑塔，逐层加装炮塔与修复装甲，守住核心直到第六波结束。',
+    cover: 'images/rift-tower-cover.png',
+    tags: ['Phaser', '2D 横版', '塔防', '手机可玩'],
+    features: [
+      '左右地面虫与飞行虫交替进攻',
+      '波间加层、装炮、升级火力和修复装甲',
+      '桌面点击与手机触屏，六波可重玩的单局挑战',
+    ],
+    demoUrl: 'projects/rift-tower/index.html',
+    githubPath: 'projects/rift-tower',
+    status: '在线',
+    date: '2026.12',
+  },
+  {
     id: 'clocktower',
     title: '涨水的钟楼',
     subtitle: '多人浏览器跑团 · 钟楼救援',
