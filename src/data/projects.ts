@@ -16,6 +16,22 @@ export interface Project {
 
 export const projects: Project[] = [
   {
+    id: 'clocktower',
+    title: '涨水的钟楼',
+    subtitle: '多人浏览器跑团 · 钟楼救援',
+    description: '两到四位朋友扮演冒险者，在楼梯被洪水切断前救出钟楼里的孩子和工人。',
+    cover: 'images/clocktower-cover.png',
+    tags: ['多人联机', 'Node.js', '回合制', 'AI 主持可选'],
+    features: [
+      '房间码、四个预设角色和共享冒险记录',
+      '公开 d20 检定、暗骰和回合制战斗',
+      '区域地图、分阶段洪水和协作撤离',
+    ],
+    githubPath: 'projects/clocktower',
+    status: '进行中',
+    date: '2026.12',
+  },
+  {
     id: 'qingdao-guide',
     title: '青岛慢游',
     subtitle: '家庭旅行手册 · 手机网页 / PWA',

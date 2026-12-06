@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>涨水的钟楼</title>
+<style>
+:root{color-scheme:dark;--bg:#10191b;--panel:#1b2829;--ink:#f2eee1;--muted:#b6c6bf;--line:#45544c;--gold:#efce8d;--mint:#b2ddcc}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 10% 0%,#2b3b35,transparent 52%),var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif;min-height:100vh}
+main{width:min(1150px,94%);margin:auto;padding:36px 0 60px}header{display:flex;justify-content:space-between;align-items:end;gap:20px;margin-bottom:26px}h1,h2{font-family:Georgia,'Songti SC','SimSun',serif;margin:0;color:var(--gold);letter-spacing:.08em}h1{font-size:clamp(2rem,6vw,3.5rem)}h2{font-size:1.3rem;margin-bottom:12px}p{margin:4px 0 12px}small,.muted{color:var(--muted)}.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:14px}.grid{display:grid;grid-template-columns:1.25fr 1fr;gap:14px}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.roles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0 20px}.roles button{text-align:left;min-height:92px}.picked{outline:2px solid var(--gold)}
+button,input,select{font:inherit;border-radius:8px;border:1px solid #5b6d63;background:#263734;color:var(--ink);padding:8px 12px}button{cursor:pointer}button:hover:not(:disabled){border-color:var(--gold);background:#3f5149}button:disabled{opacity:.48;cursor:default}.primary{background:var(--gold);border-color:var(--gold);color:#182321;font-weight:bold}.primary:hover:not(:disabled){color:#fff}input{min-width:0;max-width:100%}input[type=text]{flex:1}#error{color:#ffb3a4;min-height:1.5em}.map{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}.zone{border:1px solid var(--line);border-radius:9px;padding:8px;min-height:68px}.current{border-color:var(--gold)}.zone strong{display:block;color:var(--mint)}.route{padding:4px 0}.log{height:330px;overflow:auto;overflow-wrap:anywhere;margin-bottom:8px}.log p{border-bottom:1px solid #38443d;padding:5px 0}.status{color:var(--mint)}.section{margin:12px 0}label{display:block;margin:8px 0}.summary{color:var(--gold)}[hidden]{display:none!important}
+@media(max-width:760px){.grid{display:block}.roles{grid-template-columns:repeat(2,1fr)}header{display:block}.log{height:260px}}
+</style>
+</head>
+<body><main>
+<header><div><p class="muted">多人跑团 · 钟楼救援</p><h1>涨水的钟楼</h1></div><span id="connection" class="muted"></span></header>
+<div id="error" role="alert"></div>
+<section id="entry" class="card">
+<h2>选择角色</h2><p>洪水正在涌入钟楼。找到孩子与钟楼工，把大家带回街口。</p>
+<div class="roles" id="roles"></div>
+<div class="row"><button class="primary" id="create">创建房间</button><input id="code" maxlength="6" placeholder="六位房间码" aria-label="房间码" inputmode="numeric"><button id="join">加入</button></div>
+</section>
+<section id="lobby" class="card" hidden></section>
+<section class="grid" id="game" hidden>
+<div><div class="card"><h2>钟楼地图</h2><p id="water" class="status"></p><div id="map" class="map"></div><div id="routes"></div></div>
+<div class="card"><h2>行动</h2><div id="turn"></div><div id="actions"></div></div></div>
+<div><div class="card"><h2>冒险记录</h2><div id="log" class="log" tabindex="0"></div>
+<form id="chat" class="row"><input id="words" type="text" maxlength="300" placeholder="与队友商量，或描述你想做的事" aria-label="队伍发言"><button>发言</button><button id="ask" type="button" hidden>问主持人</button></form><div id="proposal" class="section" hidden></div></div>
+<div class="card" id="results" hidden></div></div></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const roles={cen:['岑 · 斥候','6 生命 · 短弓、攀爬'],yue:['岳 · 护卫','9 生命 · 剑击、护卫'],luo:['洛 · 法师','5 生命 · 光矢、控水'],ning:['宁 · 医师','7 生命 · 急救、交涉']};
+let role='cen',state,stream,busy=false;
+const params=new URLSearchParams(location.search);
+let code=params.get('room')||sessionStorage.getItem('clock-code');
+let token=code&&sessionStorage.getItem('clock-token-'+code);
+$('code').value=code||'';
+function add(parent,tag,label,cls){
+  const el=document.createElement(tag);el.textContent=label;if(cls)el.className=cls;parent.append(el);return el;
+}
+function button(parent,label,fn,cls,disabled=false){
+  const el=add(parent,'button',label,cls);el.type='button';el.onclick=fn;el.disabled=disabled;return el;
+}
+function roleButtons(){
+  $('roles').replaceChildren();
+  for(const [id,[name,desc]] of Object.entries(roles)){
+    const b=button($('roles'),name,()=>{role=id;roleButtons();},id===role?'picked':'');
+    add(b,'div',desc,'muted');
+  }
+}
+roleButtons();
+function connect(){
+  stream?.close();stream=new EventSource('/events?code='+encodeURIComponent(code)+'&token='+encodeURIComponent(token));
+  stream.onmessage=event=>{
+    const next=JSON.parse(event.data);
+    if(!state||next.version>=state.version){state=next;render();}
+    $('connection').textContent='房间 '+code+' · 已连接';
+  };
+  stream.onerror=()=>{
+    $('connection').textContent='连接中断，正在重连';
+    if(!state){stream.close();$('connection').textContent='请选择房间';}
+  };
+}
+if(token)connect();
+async function send(kind,target,extra={}){
+  if(busy)return;
+  $('error').textContent='';busy=true;
+  try{
+    const res=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind,target,code,token,version:state?.version,...extra})});
+    const out=await res.json();
+    if(!res.ok)throw Error(out.error);
+    if(!state||out.state.version>=state.version||state.code!==out.state.code){state=out.state;render();}
+    if(token!==out.token){
+      token=out.token;code=out.state.code;
+      sessionStorage.setItem('clock-code',code);sessionStorage.setItem('clock-token-'+code,token);
+      connect();
+    }
+    return true;
+  }catch(error){$('error').textContent=error.message;return false;}finally{busy=false;}
+}
+$('create').onclick=()=>send('create',null,{role});
+$('join').onclick=()=>send('join',null,{role,code:$('code').value.trim()});
+$('chat').onsubmit=async event=>{
+  event.preventDefault(); const words=$('words').value;
+  if(await send('chat',null,{text:words}))$('words').value='';
+};
+$('ask').onclick=async()=>{
+  const words=$('words').value.trim(), pane=$('proposal');
+  if(!words)return;
+  pane.hidden=false;pane.textContent='主持人正在查看局面…';
+  try{
+    const res=await fetch('/narrate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code,token,text:words,version:state.version})});
+    const out=await res.json();if(!res.ok)throw Error(out.error);
+    pane.textContent=out.reply;
+    if(out.kind)button(pane,'确认行动',async()=>{
+      if(state.version!==out.version){pane.textContent='局面已改变，请重新询问主持人。';return;}
+      if(await send(out.kind,out.target)){pane.hidden=true;$('words').value='';}
+    },'primary');
+  }catch(error){pane.textContent=error.message;}
+};
+function render(){
+  if(!state)return;
+  const {game:g,areas,sheets,id,host,roles:members}=state;
+  $('entry').hidden=true;$('lobby').hidden=Boolean(g);$('game').hidden=!g;
+  if(!g){
+    const lobby=$('lobby');lobby.replaceChildren();
+    add(lobby,'h2','房间 '+state.code);
+    add(lobby,'p','已入席：'+members.map(x=>sheets[x].name).join('、'));
+    const share=new URL(location.href);share.search='?room='+state.code;
+    const field=add(lobby,'input','');field.value=share.href;field.readOnly=true;field.setAttribute('aria-label','邀请链接');field.onfocus=()=>field.select();
+    const row=add(lobby,'div','','section row');
+    if(host){
+      for(const [label,scenario] of [['从街口开局','full'],['第 2 阶段试跑','trial']])
+        button(row,label+(members.length===1?' · 单人试玩':''),()=>send('start',null,{scenario,solo:members.length===1}),'primary');
+    }else add(row,'p','等待房主开始。');
+    return;
+  }
+  const pawns={...g.pawns,...g.enemies,...g.civilians}, p=g.pawns[id];
+  const ended=g.phase==='end', battle=g.phase==='battle', current=battle?g.order[g.turn].id:null;
+  const myTurn=!battle||id===current;
+  $('ask').hidden=!state.ai||ended;
+  $('chat').hidden=ended;
+  $('water').textContent='洪水 '+g.water+' / 3 · '+state.water[g.water]+(battle?' · 第 '+g.round+' 轮':' · 耗时行动 '+g.effort+' / 2');
+  $('map').replaceChildren();
+  for(const [area,label] of Object.entries(areas)){
+    const zone=add($('map'),'div','',area===p.area?'zone current':'zone');add(zone,'strong',label);
+    for(const actor of Object.values(pawns).filter(x=>x.area===area&&!x.left)){
+      add(zone,'div',actor.name+(actor.hp===undefined?'':' · '+actor.hp+'/'+actor.max)+(actor.id===id?'（你）':''));
+    }
+    if(area==='window'&&g.rope)add(zone,'small','撤离绳已固定');
+  }
+  $('routes').replaceChildren();
+  for(const [a,b,dc] of g.routes) add($('routes'),'div',areas[a]+' ↔ '+areas[b]+' · '+(dc<0?'封闭':dc?'危险 '+dc:'可通行'),'route');
+  $('turn').textContent=ended?'冒险结束':battle?'当前行动：'+pawns[current].name+(myTurn?'（你）':'')+' · 移动 '+Number(g.move)+' / 1 · 主要行动 '+Number(g.action)+' / 1':'自由探索';
+  const actions=$('actions');actions.replaceChildren();
+  if(!ended&&myTurn&&p.hp>0){
+    const movement=add(actions,'div','','row section'), major=add(actions,'div','','row section');
+    for(const [a,b,dc] of g.routes){
+      const next=a===p.area?b:b===p.area?a:null;
+      if(next&&dc>=0) button(movement,'前往'+areas[next],()=>send('move',next),'',battle&&!g.move);
+    }
+    const action=(label,kind,target)=>button(major,label,()=>send(kind,target),'',battle&&!g.action);
+    if(!g.rope&&['window','bell'].includes(p.area))action('固定撤离绳','rope');
+    if(p.area==='gate'&&!g.guard)action('请守卫接应','talk','guard');
+    if(p.carry)button(major,'结束护送',()=>send('release'));
+    if(p.id==='luo'&&!p.spent){
+      if(p.area==='gate'||p.area==='stairs')action('控水 · 下段','dry','lower');
+      if(p.area==='stairs'||p.area==='bell')action('控水 · 上段','dry','upper');
+    }
+    for(const [target,t] of Object.entries(pawns)){
+      if(target===id||t.left)continue;
+      const local=t.area===p.area;
+      if(g.enemies[target]&&t.hp>0){
+        const adjacent=g.routes.some(([a,b,dc])=>!dc&&(a===p.area&&b===t.area||b===p.area&&a===t.area));
+        if(local||p.ranged&&adjacent)action('攻击'+t.name,'attack',target);
+        if(local)action('劝退'+t.name,'talk',target);
+      }
+      if(local){
+        if(!p.carry&&(g.civilians[target]||g.pawns[target]&&!t.hp)&&
+          !Object.values(g.pawns).some(x=>x.carry===target))action('护送'+t.name,'escort',target);
+        if(g.pawns[target]&&(id==='ning'?p.aid&&t.hp<t.max:!t.hp&&!t.revived))action('急救'+t.name,'heal',target);
+        if(battle&&id==='yue'&&!g.enemies[target])action('保护'+t.name,'shield',target);
+      }
+    }
+    if(battle)button(actions,'结束回合',()=>send('end'), 'primary');
+  }
+  if(!ended&&p.area==='street'&&Object.values(g.pawns).every(x=>x.area==='street'||!x.hp))
+    button(actions,'结束救援并结算',()=>send('withdraw'));
+  const log=$('log');
+  if(log.dataset.room!==state.code||log.dataset.length!==String(g.log.length)||log.firstElementChild?.textContent!==g.log[0]){
+    const stay=log.scrollHeight-log.clientHeight-log.scrollTop<55;
+    log.replaceChildren();for(const line of g.log)add(log,'p',line);
+    if(stay)log.scrollTop=log.scrollHeight;
+    log.dataset.room=state.code;log.dataset.length=String(g.log.length);
+  }
+  const results=$('results');results.hidden=!ended;results.replaceChildren();
+  if(ended){
+    add(results,'h2','救援结算');
+    for(const t of [...Object.values(g.civilians),...Object.values(g.pawns)])
+      add(results,'p',t.name+' · '+(t.area==='street'?'已到街口':'仍在'+areas[t.area])+(t.hp===0?' · 倒地':''));
+    if(host)button(results,'返回大厅再来一局',()=>send('reset'), 'primary');
+  }
+}
+</script>
+</body>
+</html>
