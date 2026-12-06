@@ -147,6 +147,12 @@ function renderBoard(g,pawns,p,current,canMove,areas){
     const chip=add(queue,'span',actor.name+' '+score,'init'+(id===current?' active':''));
     if(id===current)chip.setAttribute('aria-current','step');
   }
+  const animate=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Animate from the last painted position to the authoritative server position.
+  const previous=new Map();
+  if(animate)for(const piece of $('zones').querySelectorAll('[data-piece]')){
+    previous.set(piece.dataset.piece,piece.getBoundingClientRect());
+  }
   $('zones').replaceChildren();$('route-list').replaceChildren();
   for(const [a,b,dc] of g.routes){
     const rope=g.rope&&a==='street'&&b==='window';
@@ -170,6 +176,15 @@ function renderBoard(g,pawns,p,current,canMove,areas){
     const marker=button(zone,name+(route?.[2]<0?' · 封闭':''),()=>send('move',area),
       'marker'+(reachable?' reachable':'')+(p.area===area?' current':''),!reachable);
     if(reachable)marker.setAttribute('aria-label','前往'+name+(route[2]?'，危险检定难度 '+route[2]:''));
+  }
+  for(const piece of $('zones').querySelectorAll('[data-piece]')){
+    const old=previous.get(piece.dataset.piece);
+    if(!old?.width)continue;
+    const next=piece.getBoundingClientRect(),x=old.x-next.x,y=old.y-next.y;
+    if(Math.abs(x)+Math.abs(y)>3){
+      piece.animate([{translate:x+'px '+y+'px'},{translate:'0 0'}],
+        {duration:420,easing:'cubic-bezier(.2,.72,.2,1)'});
+    }
   }
   const roll=$('roll'), result=g.log.findLast(line=>line.includes('公开掷骰：'));
   roll.hidden=!result;
