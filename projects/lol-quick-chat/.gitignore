@@ -1,0 +1,4 @@
+__pycache__/
+*.py[cod]
+lol_quick_chat_config.json
+lol_quick_chat_config.json.tmp

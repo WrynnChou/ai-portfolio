@@ -1,0 +1,159 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1536" height="864" viewBox="0 0 1536 864" role="img" aria-labelledby="title desc">
+  <title id="title">LOL 一键喊话</title>
+  <desc id="desc">深色紫蓝电竞风格的桌面工具封面，展示十组可编辑台词和快捷按键。</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#080b1c"/>
+      <stop offset="0.52" stop-color="#111335"/>
+      <stop offset="1" stop-color="#071a2c"/>
+    </linearGradient>
+    <radialGradient id="violetGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#8b5cf6" stop-opacity=".42"/>
+      <stop offset="1" stop-color="#8b5cf6" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="cyanGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#22d3ee" stop-opacity=".25"/>
+      <stop offset="1" stop-color="#22d3ee" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#a78bfa"/>
+      <stop offset="1" stop-color="#22d3ee"/>
+    </linearGradient>
+    <linearGradient id="panel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#20254a" stop-opacity=".94"/>
+      <stop offset="1" stop-color="#11162f" stop-opacity=".97"/>
+    </linearGradient>
+    <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse">
+      <path d="M48 0H0V48" fill="none" stroke="#91a4ff" stroke-opacity=".055" stroke-width="1"/>
+    </pattern>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="160%">
+      <feDropShadow dx="0" dy="22" stdDeviation="24" flood-color="#02040d" flood-opacity=".62"/>
+    </filter>
+    <filter id="softGlow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="8"/>
+    </filter>
+  </defs>
+
+  <rect width="1536" height="864" fill="url(#bg)"/>
+  <rect width="1536" height="864" fill="url(#grid)"/>
+  <ellipse cx="260" cy="120" rx="570" ry="490" fill="url(#violetGlow)"/>
+  <ellipse cx="1370" cy="720" rx="620" ry="520" fill="url(#cyanGlow)"/>
+  <path d="M0 736L460 310l198 160L1110 0h426v164L820 650 584 522 210 864H0Z" fill="#7c3aed" opacity=".035"/>
+  <path d="M0 794L480 352M1070 0L1476 356" fill="none" stroke="url(#accent)" stroke-opacity=".13" stroke-width="2"/>
+
+  <!-- 左侧标题区：一眼说明用途，而非暗示工具会自动发送。 -->
+  <g font-family="Microsoft YaHei, PingFang SC, Arial, sans-serif">
+    <g transform="translate(92 88)">
+      <rect width="242" height="42" rx="21" fill="#8b5cf6" fill-opacity=".13" stroke="#a78bfa" stroke-opacity=".38"/>
+      <circle cx="23" cy="21" r="5" fill="#a78bfa"/>
+      <text x="40" y="28" fill="#c4b5fd" font-size="18" font-weight="600" letter-spacing="2">WINDOWS 桌面工具</text>
+    </g>
+    <text x="88" y="243" fill="#f7f8ff" font-size="78" font-weight="800" letter-spacing="2">LOL 一键喊话</text>
+    <text x="92" y="303" fill="#aeb8da" font-size="27" font-weight="400">十句常用台词，一个热键快速填入</text>
+    <rect x="92" y="346" width="94" height="5" rx="2.5" fill="url(#accent)"/>
+
+    <g transform="translate(92 408)">
+      <rect width="426" height="72" rx="18" fill="#141a36" stroke="#55618e" stroke-opacity=".42"/>
+      <rect x="20" y="17" width="38" height="38" rx="10" fill="#22d3ee" fill-opacity=".12"/>
+      <path d="M31 36l6 6 12-14" fill="none" stroke="#67e8f9" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="78" y="45" fill="#d9e0f7" font-size="23">10 组台词，自由编辑</text>
+    </g>
+    <g transform="translate(92 496)">
+      <rect width="426" height="72" rx="18" fill="#141a36" stroke="#55618e" stroke-opacity=".42"/>
+      <rect x="20" y="17" width="38" height="38" rx="10" fill="#a78bfa" fill-opacity=".12"/>
+      <path d="M31 36h18M40 27v18" fill="none" stroke="#c4b5fd" stroke-width="3" stroke-linecap="round"/>
+      <text x="78" y="45" fill="#d9e0f7" font-size="23">自定义全局热键</text>
+    </g>
+    <g transform="translate(92 584)">
+      <rect width="426" height="72" rx="18" fill="#141a36" stroke="#55618e" stroke-opacity=".42"/>
+      <rect x="20" y="17" width="38" height="38" rx="10" fill="#34d399" fill-opacity=".12"/>
+      <path d="M39 26l11 5v8c0 8-6 13-11 15-5-2-11-7-11-15v-8Z" fill="none" stroke="#6ee7b7" stroke-width="2.5" stroke-linejoin="round"/>
+      <text x="78" y="45" fill="#d9e0f7" font-size="23">只填入，发送由你确认</text>
+    </g>
+    <text x="94" y="738" fill="#6f7da5" font-size="17" letter-spacing="1.5">PYTHON · TKINTER · WIN32 API</text>
+    <text x="94" y="778" fill="#465473" font-size="15">QUICK CHAT / MANUAL SEND / 46 TESTS</text>
+  </g>
+
+  <!-- 右侧工具界面：纯矢量绘制，无外链图片、脚本或字体资源。 -->
+  <g transform="translate(654 94) rotate(2 380 330)" filter="url(#shadow)" font-family="Microsoft YaHei, PingFang SC, Arial, sans-serif">
+    <rect width="746" height="664" rx="30" fill="url(#panel)" stroke="#7381bd" stroke-opacity=".42" stroke-width="2"/>
+    <rect x="1" y="1" width="744" height="62" rx="29" fill="#272d55" fill-opacity=".72"/>
+    <path d="M1 62H745" stroke="#7381bd" stroke-opacity=".3"/>
+    <circle cx="32" cy="32" r="6" fill="#fb7185"/>
+    <circle cx="54" cy="32" r="6" fill="#fbbf24"/>
+    <circle cx="76" cy="32" r="6" fill="#34d399"/>
+    <text x="110" y="40" fill="#dce2fa" font-size="20" font-weight="600">LOL 一键喊话</text>
+    <rect x="588" y="18" width="128" height="30" rx="15" fill="#34d399" fill-opacity=".1"/>
+    <circle cx="607" cy="33" r="4" fill="#34d399"/>
+    <text x="620" y="39" fill="#86efac" font-size="14">热键已就绪</text>
+
+    <text x="30" y="101" fill="#8e9ac2" font-size="15" letter-spacing="1">台词列表</text>
+    <text x="610" y="101" fill="#65739c" font-size="14">点击即可编辑</text>
+
+    <g font-size="16">
+      <g transform="translate(28 122)">
+        <rect width="690" height="43" rx="10" fill="#8b5cf6" fill-opacity=".16" stroke="#a78bfa" stroke-opacity=".46"/>
+        <rect x="12" y="8" width="38" height="27" rx="7" fill="#a78bfa"/>
+        <text x="31" y="27" text-anchor="middle" fill="#11162f" font-weight="800">F1</text>
+        <text x="66" y="28" fill="#eef0ff">稳住，我们能赢！</text>
+        <text x="650" y="28" text-anchor="end" fill="#a78bfa">01</text>
+      </g>
+      <g transform="translate(28 173)">
+        <rect width="690" height="43" rx="10" fill="#ffffff" fill-opacity=".025"/>
+        <rect x="12" y="8" width="38" height="27" rx="7" fill="#2c345c"/><text x="31" y="27" text-anchor="middle" fill="#c6cdea">F2</text>
+        <text x="66" y="28" fill="#b9c2df">等我大招，别急。</text><text x="650" y="28" text-anchor="end" fill="#526087">02</text>
+      </g>
+      <g transform="translate(28 224)">
+        <rect width="690" height="43" rx="10" fill="#ffffff" fill-opacity=".025"/>
+        <rect x="12" y="8" width="38" height="27" rx="7" fill="#2c345c"/><text x="31" y="27" text-anchor="middle" fill="#c6cdea">F3</text>
+        <text x="66" y="28" fill="#b9c2df">打野来中路抓一波。</text><text x="650" y="28" text-anchor="end" fill="#526087">03</text>
+      </g>
+      <g transform="translate(28 275)">
+        <rect width="690" height="43" rx="10" fill="#ffffff" fill-opacity=".025"/>
+        <rect x="12" y="8" width="38" height="27" rx="7" fill="#2c345c"/><text x="31" y="27" text-anchor="middle" fill="#c6cdea">F4</text>
+        <text x="66" y="28" fill="#b9c2df">对面miss，小心边路。</text><text x="650" y="28" text-anchor="end" fill="#526087">04</text>
+      </g>
+      <g transform="translate(28 326)">
+        <rect width="690" height="43" rx="10" fill="#ffffff" fill-opacity=".025"/>
+        <rect x="12" y="8" width="38" height="27" rx="7" fill="#2c345c"/><text x="31" y="27" text-anchor="middle" fill="#c6cdea">F5</text>
+        <text x="66" y="28" fill="#b9c2df">先打龙，别追残血。</text><text x="650" y="28" text-anchor="end" fill="#526087">05</text>
+      </g>
+      <g transform="translate(28 377)">
+        <rect width="690" height="43" rx="10" fill="#ffffff" fill-opacity=".025"/>
+        <rect x="12" y="8" width="38" height="27" rx="7" fill="#2c345c"/><text x="31" y="27" text-anchor="middle" fill="#c6cdea">F6</text>
+        <text x="66" y="28" fill="#b9c2df">我有传送，可以开团。</text><text x="650" y="28" text-anchor="end" fill="#526087">06</text>
+      </g>
+      <g transform="translate(28 428)">
+        <rect width="690" height="43" rx="10" fill="#ffffff" fill-opacity=".025"/>
+        <rect x="12" y="8" width="38" height="27" rx="7" fill="#2c345c"/><text x="31" y="27" text-anchor="middle" fill="#c6cdea">F7</text>
+        <text x="66" y="28" fill="#b9c2df">后排注意保护，慢慢打。</text><text x="650" y="28" text-anchor="end" fill="#526087">07</text>
+      </g>
+      <g transform="translate(28 479)">
+        <rect width="690" height="43" rx="10" fill="#ffffff" fill-opacity=".025"/>
+        <rect x="12" y="8" width="38" height="27" rx="7" fill="#2c345c"/><text x="31" y="27" text-anchor="middle" fill="#c6cdea">F8</text>
+        <text x="66" y="28" fill="#b9c2df">一起推中，结束比赛！</text><text x="650" y="28" text-anchor="end" fill="#526087">08</text>
+      </g>
+    </g>
+
+    <g transform="translate(28 548)">
+      <rect width="438" height="82" rx="14" fill="#0b1026" stroke="#48547d" stroke-opacity=".65"/>
+      <text x="18" y="27" fill="#7381aa" font-size="13">当前热键</text>
+      <rect x="18" y="38" width="53" height="29" rx="7" fill="#252e54" stroke="#7684b8" stroke-opacity=".55"/>
+      <text x="44" y="59" text-anchor="middle" fill="#e2e7fb" font-size="15" font-weight="700">Ctrl</text>
+      <text x="82" y="59" fill="#7381aa" font-size="16">+</text>
+      <rect x="98" y="38" width="45" height="29" rx="7" fill="#252e54" stroke="#7684b8" stroke-opacity=".55"/>
+      <text x="120" y="59" text-anchor="middle" fill="#e2e7fb" font-size="15" font-weight="700">1</text>
+      <text x="164" y="59" fill="#7785ae" font-size="13">打开聊天并填入第 1 句</text>
+    </g>
+    <g transform="translate(486 548)">
+      <rect width="232" height="82" rx="14" fill="url(#accent)" fill-opacity=".13" stroke="#67e8f9" stroke-opacity=".35"/>
+      <text x="116" y="35" text-anchor="middle" fill="#dce8ff" font-size="16" font-weight="600">保存台词与热键</text>
+      <text x="116" y="59" text-anchor="middle" fill="#7f91ba" font-size="12">下次启动自动保留</text>
+    </g>
+  </g>
+
+  <g opacity=".8">
+    <path d="M1402 83h34v34M1436 785h-34v-34" fill="none" stroke="#67e8f9" stroke-opacity=".4" stroke-width="2"/>
+    <circle cx="1419" cy="100" r="3" fill="#67e8f9" filter="url(#softGlow)"/>
+  </g>
+</svg>
