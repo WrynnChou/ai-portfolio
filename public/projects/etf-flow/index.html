@@ -5,9 +5,21 @@
 .trend{margin:0 0 24px}.trend h2{margin-bottom:2px}.trend-tools{margin:10px 0 12px;justify-content:space-between}.trend input[type=number]{width:5.2rem;font:inherit;color:var(--ink);background:#1b2c2e;border:1px solid #435f5e;border-radius:8px;padding:7px 8px}.trend-canvas{display:block;width:100%;height:310px;border:1px solid var(--line);border-radius:10px}.trend-legend{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.trend-legend button[aria-pressed=true]{background:#1b2c2e;color:var(--ink);border-color:#435f5e}.trend-legend button[aria-pressed=false]{opacity:.65}.dot{display:inline-block;width:.7em;height:.7em;border-radius:50%;margin-right:.45em}.trend-readout{min-height:1.6em;margin:.4em 0}.trend details{margin-top:10px}.trend details table{min-width:460px}@media(max-width:480px){.trend-canvas{height:265px}.trend-tools{align-items:flex-start}}
 
 .holding-legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin:12px 0}.holding-plot{display:grid;gap:9px;margin:16px 0}.holding-row{display:grid;grid-template-columns:8rem minmax(5rem,1fr) minmax(9rem,auto);align-items:center;gap:10px}.holding-track{height:18px;position:relative;background:#203236;border-radius:4px}.holding-total,.holding-named,.holding-current{position:absolute;left:0;border-radius:4px}.holding-total{height:18px;background:#527574}.holding-named{height:10px;top:4px;background:var(--up)}.holding-current{height:18px;border:1px dashed #8ebdff}.holding-label{text-align:right;font-variant-numeric:tabular-nums;font-size:.9rem}.holding-label strong{color:var(--up)}.holding-note{font-size:.875rem;color:var(--muted)}@media(max-width:600px){.holding-row{grid-template-columns:6.2rem 1fr;gap:4px 8px}.holding-label{grid-column:2;text-align:left}}
+.refresh-dialog{max-width:min(460px,calc(100% - 32px));background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:21px}.refresh-dialog::backdrop{background:#000b}.refresh-dialog input{display:block;width:100%;padding:9px;margin:6px 0 12px;background:#0c1317;border:1px solid #435f5e;color:var(--ink);border-radius:7px;font:inherit}.refresh-status:empty{display:none}
 </style>
 <header><nav><strong>宽基资金观察</strong><div><a href="#trend">份额走势</a><a href="#huijin">汇金持仓</a><a href="#details">ETF 明细</a><a href="#method">口径与来源</a></div></nav></header>
-<main><section class="hero"><div><div class="eyebrow" id="range"></div><h1>宽基资金观察</h1><p class="muted">日度净申赎、五日累计与国家队入场线索</p></div><div class="controls"><label for="date">交易日</label><select id="date"></select></div></section>
+<main><section class="hero"><div><div class="eyebrow" id="range"></div><h1>宽基资金观察</h1><p class="muted">日度净申赎、五日累计与国家队入场线索</p></div><div class="controls"><label for="date">交易日</label><select id="date"></select><button type="button" id="refresh-etf">更新最新数据</button></div></section>
+<p id="refresh-status" class="muted refresh-status" role="status"></p>
+<dialog id="refresh-dialog" class="refresh-dialog" aria-labelledby="refresh-title">
+<h2 id="refresh-title">手动更新 ETF 数据</h2>
+<p>看板可代你启动 GitHub Actions，发布成功后重新加载数据。首次使用需输入仅限此仓库、具有 Actions 写权限的 GitHub fine-grained token，本页仅在当前标签页内存保存。</p>
+<form id="refresh-form">
+<label for="refresh-token">GitHub token</label>
+<input id="refresh-token" type="password" name="token" autocomplete="off" required>
+<div class="controls"><button type="submit">启动采集</button><button type="button" id="refresh-cancel">取消</button></div>
+</form>
+<p><a href="https://github.com/WrynnChou/ai-portfolio/actions/workflows/deploy.yml" target="_blank" rel="noopener">在 GitHub 登录后手动运行</a></p>
+</dialog>
 <section class="cards" id="cards" aria-label="四个指数的净申赎"></section>
 <div class="split"><section class="panel"><div class="tablehead"><h2 id="chart-title">指数净申赎</h2><div class="controls"><button id="day" aria-pressed="true">当日</button><button id="period" aria-pressed="false">截至当日累计</button></div></div><p class="muted">样本估算 · 亿元 · 中线为零</p><div id="plot" class="plot"></div></section>
 <section class="panel analysis" aria-live="polite"><div class="eyebrow">AI 解读</div><h3 id="verdict"></h3><p id="evidence"></p><small>资金身份未确认 · 规则辅助解读，观点随所选交易日变化。</small></section></div>
@@ -265,4 +277,69 @@ function initTrend(){
  renderTrend();
 }
 initTrend();
+
+function initManualRefresh(){
+ const trigger=byId('refresh-etf'), dialog=byId('refresh-dialog');
+ const input=byId('refresh-token'), status=byId('refresh-status');
+ const api='https://api.github.com/repos/WrynnChou/ai-portfolio/actions/';
+ const headers={'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2026-03-10'};
+ // Only the dispatch needs the token. Public status checks carry no credentials.
+ // Never persist authentication in a URL, repository, storage, or status text.
+ let token='';
+ async function update(){
+  trigger.disabled=true;
+  status.textContent='正在启动份额与净值采集…';
+  try{
+   const response=await fetch(api+'workflows/deploy.yml/dispatches',{
+    method:'POST',redirect:'error',credentials:'omit',
+    headers:{...headers,'Content-Type':'application/json',Authorization:'Bearer '+token},
+    body:JSON.stringify({ref:'main'}),signal:AbortSignal.timeout(20000)
+   });
+   if([401,403,404].includes(response.status)){
+    token='';
+    throw new Error('GitHub 拒绝启动。请检查该仓库的 Actions 写权限，或在 GitHub 直接运行。');
+   }
+   if(!response.ok)throw new Error('GitHub 未接受更新请求（'+response.status+'）。');
+   const id=response.status===204?null:(await response.json()).workflow_run_id;
+   if(!Number.isSafeInteger(id)||id<=0){
+    status.textContent='已请求启动更新。请在 GitHub Actions 查看完成状态，然后刷新网页。';
+    return;
+   }
+   const runLink=document.createElement('a');
+   runLink.href='https://github.com/WrynnChou/ai-portfolio/actions/runs/'+id;
+   runLink.target='_blank';runLink.rel='noopener';runLink.textContent='查看运行详情';
+   const report=message=>{status.replaceChildren(message+' ',runLink);};
+   for(let attempt=0;attempt<55;attempt++){
+    report('采集或发布进行中，当前数据日期 '+dates.at(-1)+'。');
+    await new Promise(resolve=>setTimeout(resolve,7000));
+    const run=await fetch(api+'runs/'+id,{headers,cache:'no-store',signal:AbortSignal.timeout(15000)}).catch(()=>null);
+    if(!run?.ok)continue;
+    const result=await run.json();
+    if(result.status!=='completed')continue;
+    if(result.conclusion!=='success'){report('更新运行未成功，当前数据仍可查看。');return;}
+    report('发布完成，正在加载最新数据…');
+    const url=new URL(location.href);
+    url.searchParams.set('refresh',String(id));
+    location.replace(url);
+    return;
+   }
+   report('更新仍在进行。发布完成后刷新网页即可查看。');
+  }catch(error){
+   status.textContent=error instanceof Error?error.message:'更新请求未完成，请查看 GitHub Actions。';
+  }finally{trigger.disabled=false;}
+ }
+ trigger.onclick=()=>{if(token)update();else dialog.showModal();};
+ byId('refresh-cancel').onclick=()=>dialog.close();
+ dialog.addEventListener('close',()=>{input.value='';});
+ byId('refresh-form').onsubmit=event=>{
+  event.preventDefault();
+  const value=input.value.trim();
+  if(!value)return;
+  token=value;
+  input.value='';
+  dialog.close();
+  update();
+ };
+}
+initManualRefresh();
 </script></html>
