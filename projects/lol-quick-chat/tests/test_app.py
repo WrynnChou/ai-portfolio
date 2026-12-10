@@ -33,17 +33,42 @@ class FakeVar:
 
 
 class FakeWidget:
+    instances = []
+
     def __init__(self, *args, **kwargs):
-        pass
+        self.text = kwargs.get("text")
+        self.grid_calls = []
+        type(self).instances.append(self)
 
     def pack(self, *args, **kwargs):
         pass
 
     def grid(self, *args, **kwargs):
-        pass
+        self.grid_calls.append((args, kwargs))
 
     def columnconfigure(self, *args, **kwargs):
         pass
+
+    def configure(self, *args, **kwargs):
+        pass
+
+    def bind(self, *args, **kwargs):
+        pass
+
+    def create_window(self, *args, **kwargs):
+        return 1
+
+    def itemconfigure(self, *args, **kwargs):
+        pass
+
+    def yview(self, *args, **kwargs):
+        pass
+
+    def set(self, *args, **kwargs):
+        pass
+
+    def bbox(self, *args, **kwargs):
+        return (0, 0, 100, 100)
 
 
 class FakeRoot:
@@ -116,6 +141,9 @@ class QuickChatAppTests(unittest.TestCase):
             patch.object(app_module.ttk, "Label", FakeWidget),
             patch.object(app_module.ttk, "Entry", FakeWidget),
             patch.object(app_module.ttk, "Button", FakeWidget),
+            patch.object(app_module, "apply_theme", lambda root: None, create=True),
+            patch.object(app_module.tk, "Canvas", FakeWidget),
+            patch.object(app_module.ttk, "Scrollbar", FakeWidget),
             patch.object(app_module, "ChatFiller", lambda *args: FakeFiller()),
         ):
             return app_module.QuickChatApp(FakeRoot(), path, test_notepad)
@@ -128,6 +156,25 @@ class QuickChatAppTests(unittest.TestCase):
             self.assertFalse(path.exists())
             self.assertTrue(app.config_healthy)
             self.assertEqual(app.root.protocols["WM_DELETE_WINDOW"], app.close)
+
+    def test_card_inputs_have_visible_chat_and_hotkey_labels(self):
+        with tempfile.TemporaryDirectory() as directory:
+            FakeWidget.instances.clear()
+            self.build_app(Path(directory) / "config.json")
+            chat_labels = [widget for widget in FakeWidget.instances if widget.text == "台词，可包含 /all"]
+            hotkey_labels = [widget for widget in FakeWidget.instances if widget.text == "全局热键"]
+            self.assertEqual(len(chat_labels), 10)
+            self.assertEqual(len(hotkey_labels), 10)
+            self.assertTrue(all(widget.grid_calls for widget in chat_labels + hotkey_labels))
+
+    def test_status_text_and_header_state_stay_in_sync(self):
+        with tempfile.TemporaryDirectory() as directory:
+            app = self.build_app(Path(directory) / "config.json")
+            app._set_status("10 个热键已启用", enabled=True)
+            self.assertEqual(app.status.get(), "10 个热键已启用")
+            self.assertEqual(app.enabled_status.get(), "热键已启用")
+            app._set_status("热键已停用", enabled=False)
+            self.assertEqual(app.enabled_status.get(), "热键已停用")
 
     def test_damaged_config_is_preserved_when_window_opens(self):
         with tempfile.TemporaryDirectory() as directory:

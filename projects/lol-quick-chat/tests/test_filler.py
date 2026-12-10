@@ -288,8 +288,8 @@ class WindowsAdapterTests(unittest.TestCase):
 
     def test_clipboard_set_data_failure_frees_once_and_closes(self):
         user32 = FakeClipboardUser32()
-        kernel32 = FakeClipboardKernel32()
         user32.set_data_result = False
+        kernel32 = FakeClipboardKernel32()
         with patch.object(win, "user32", user32), patch.object(win, "kernel32", kernel32):
             with self.assertRaises(ClipboardBusy):
                 win.WindowsClipboard().set_text("你好")

@@ -3,6 +3,7 @@ import tkinter as tk
 from pathlib import Path
 
 from quick_chat.app import QuickChatApp
+from quick_chat.runtime_paths import resolve_config_path
 
 
 def main():
@@ -10,7 +11,7 @@ def main():
     parser.add_argument("--test-notepad", action="store_true", help="允许在记事本中测试，正常模式请勿使用")
     args = parser.parse_args()
     root = tk.Tk()
-    QuickChatApp(root, Path(__file__).with_name("lol_quick_chat_config.json"), args.test_notepad)
+    QuickChatApp(root, resolve_config_path(Path(__file__)), args.test_notepad)
     root.mainloop()
 
 

@@ -7,6 +7,7 @@ export interface Project {
   tags: string[]
   features: string[]
   demoUrl?: string
+  installUrl?: string
   githubPath: string
   previews?: { image: string; label: string; href: string }[]
   status: '在线' | '进行中' | '构思中'
@@ -22,7 +23,8 @@ export const projects: Project[] = [
     description:
       '为对局内聊天预设十句常用台词，用全局热键打开聊天框并填入内容；连发保护与前台窗口校验降低误操作，发送始终由你手动确认。',
     cover: 'images/lol-quick-chat-cover.svg',
-    tags: ['Python', 'Tkinter', 'Win32 API', 'Windows 桌面工具', '46 项测试'],
+    installUrl: 'projects/lol-quick-chat/LOLQuickChatSetup.exe',
+    tags: ['Python', 'Tkinter', 'Win32 API', 'Windows 桌面工具', '52 项测试'],
     features: [
       '10 组可编辑台词与自定义全局热键',
       '只填入不自动发送，连发自动忽略多余触发',

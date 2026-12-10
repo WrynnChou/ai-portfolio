@@ -1,4 +1,4 @@
-import { ExternalLink, Check, Plus, FolderGit2 } from 'lucide-react'
+import { ExternalLink, Check, Plus, FolderGit2, Download } from 'lucide-react'
 import { projects, type Project } from '@/data/projects'
 
 function statusStyle(status: Project['status']) {
@@ -79,6 +79,19 @@ function ProjectCard({ project }: { project: Project }) {
         )}
 
         <div className="mt-7 flex flex-wrap items-center gap-3">
+          {project.installUrl && (
+            <div className="mr-auto">
+              <a
+                href={project.installUrl}
+                download
+                className="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-violet-500 to-cyan-500 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-violet-500/20 transition-transform hover:scale-[1.03] active:scale-100"
+              >
+                <Download className="h-4 w-4" />
+                一键安装
+              </a>
+              <p className="mt-2 text-xs text-slate-400">Windows · 无需 Python · 下载后运行安装包</p>
+            </div>
+          )}
           {project.demoUrl && (
             <a
               href={project.demoUrl}

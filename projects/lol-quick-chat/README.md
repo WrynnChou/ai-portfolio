@@ -25,6 +25,14 @@
 
 触发会覆盖系统剪贴板。不要在聊天框已经打开时触发，因为用于打开聊天框的 Enter 可能发送原有草稿。
 
+## 朋友安装
+
+下载并运行 `LOLQuickChatSetup.exe`，按当前用户安装，无需管理员权限，也无需安装 Python。默认安装到 `%LOCALAPPDATA%\Programs\LOLQuickChat`，可在安装向导中更改位置。
+
+安装包内含免 Python 的独立 `LOLQuickChat.exe`；安装后可直接运行该程序。安装包未购买数字签名，Windows 可能显示发布者未知或 SmartScreen 提示。
+
+打包版台词配置位于 `%APPDATA%\LOLQuickChat\config.json`，卸载不会主动删除该配置。
+
 ## 安全测试
 
 ```bash
@@ -35,8 +43,9 @@ python lol_quick_chat.py --test-notepad
 
 ## 验证状态
 
-- 46 项标准库 `unittest` 测试通过。
+- 52 项标准库 `unittest` 测试通过。
 - 隔离 Windows 全局热键、真实输入、连发、停用、重启和剪贴板恢复测试通过。
+- 独立 EXE 已通过窗口启动、截图和 `WM_CLOSE` 正常退出验证。
 - 尚未完成真实 LOL 对局验证，项目状态标记为“进行中”。
 
 运行测试：

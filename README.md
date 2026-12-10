@@ -8,6 +8,7 @@
 
 | 项目 | 简介 | 项目目录 |
 | --- | --- | --- |
+| LOL 一键喊话 | 免 Python 的 Windows 桌面填词工具，10 组可编辑台词，只填入不自动发送 | [介绍与源码](projects/lol-quick-chat/) |
 | 宽基资金观察 | 四个宽基指数、11 只 ETF 的净申赎与 AI 解读 | [介绍与源码](public/projects/etf-flow/) |
 | 裂隙高塔 | 2D 横版高塔防守，逐层建造抵挡六波外星虫潮 | [介绍与源码](projects/rift-tower/) |
 | 涨水的钟楼 | 带 AI 人物动作短片、双语字幕和英语主持配音的钟楼救援桌游，支持单人及组队 | [介绍与源码](projects/clocktower/) |
