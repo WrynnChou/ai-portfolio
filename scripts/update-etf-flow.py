@@ -1,8 +1,10 @@
 """Collect a rolling share history plus six sessions for the five-day flow view."""
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date, datetime
+from datetime import date, datetime, time as local_time, timedelta
 from decimal import Decimal
 from pathlib import Path
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
 import json
 import time
@@ -10,6 +12,8 @@ import time
 DATA = Path(__file__).resolve().parents[1] / 'public/projects/etf-flow/data.js'
 PREFIX = 'globalThis.etfSnapshot = '
 HISTORY_SESSIONS = 60
+SSE_FEED_VERSION = 'fund-history-v1'
+SSE_HISTORY_URL = 'https://query.sse.com.cn/commonQuery.do'
 
 
 def fetch(call, **kwargs):
@@ -31,6 +35,51 @@ def decimal(value):
     if not number.is_finite() or number <= 0:
         raise ValueError(f'Invalid market value: {value}')
     return number
+
+
+def latest_closed_date(now):
+    # Delayed overnight jobs can start on the following trading day before close.
+    # Asking either exchange for that still-open session produces incomplete rows.
+    today = now.date()
+    return today if now.time() >= local_time(15) else today - timedelta(days=1)
+
+
+def parse_sse_history(payload, code, wanted_dates):
+    rows = payload.get('result')
+    if not isinstance(rows, list):
+        raise ValueError(f'SSE history returned an invalid result for {code}')
+    shares = {}
+    for row in rows:
+        observed = str(row.get('STAT_DATE', ''))[:10]
+        if str(row.get('SEC_CODE', '')) != code or observed not in wanted_dates:
+            continue
+        # SSE's TOT_VOL is in ten thousand shares; cached and SZSE data are in shares.
+        units = decimal(row['TOT_VOL']) * 10000
+        key = (observed, code)
+        if key in shares and shares[key] != units:
+            raise ValueError(f'SSE supplied conflicting share counts for {code} on {observed}')
+        shares[key] = units
+    return shares
+
+
+def sse_fund_history(code, wanted_dates):
+    query = urlencode({
+        'isPagination': 'true',
+        'sqlId': 'COMMON_SSE_ZQPZ_ETFZL_ETFJBXX_JJGM_MOREN_L',
+        'SEC_CODE': code,
+        'pageHelp.pageSize': '10',
+        'pageHelp.pageNo': '1',
+    })
+    request = Request(f'{SSE_HISTORY_URL}?{query}', headers={'Referer': 'https://www.sse.com.cn/', 'User-Agent': 'Mozilla/5.0'})
+    for attempt in range(3):
+        try:
+            with urlopen(request, timeout=15) as response:
+                return parse_sse_history(json.load(response), code, wanted_dates)
+        except (OSError, ValueError, KeyError) as error:
+            if attempt == 2:
+                print(f'SSE recent fund history unavailable for {code}: {error}')
+                return {}
+            time.sleep(2 * (attempt + 1))
 
 
 def trading_window(rows, today):
@@ -63,7 +112,7 @@ def build_snapshot(previous, sessions, share_rows, nav_rows):
 def main():
     import akshare as ak
 
-    today = datetime.now(ZoneInfo('Asia/Shanghai')).date()
+    today = latest_closed_date(datetime.now(ZoneInfo('Asia/Shanghai')))
     previous = json.loads(DATA.read_text(encoding='utf-8').removeprefix(PREFIX).strip().removesuffix(';'))
     calendar = fetch(ak.calendar_trade_date_hist_sina)
     history = trading_window(calendar['trade_date'], today)
@@ -72,7 +121,9 @@ def main():
     latest = sessions[-1].isoformat()
     if latest < previous['dates'][-1]:
         raise ValueError('Trading calendar would roll back the published snapshot')
-    if previous.get('history', {}).get('dates') == history_dates and latest == previous['dates'][-1]:
+    if (previous.get('sse_feed') == SSE_FEED_VERSION
+            and previous.get('history', {}).get('dates') == history_dates
+            and latest == previous['dates'][-1]):
         print(f'Already current: {latest}')
         return
 
@@ -94,14 +145,31 @@ def main():
         if day in dates_in_window
     }
     navs = {}
-
+    missing_by_code = {
+        code: {day for day in history_dates if (day, code) not in shares}
+        for code in sorted(sse_codes)
+    }
+    with ThreadPoolExecutor(max_workers=4) as executor:
+        requests = [
+            executor.submit(sse_fund_history, code, missing)
+            for code, missing in missing_by_code.items() if missing
+        ]
+        for request in requests:
+            shares.update(request.result())
+    # The fund page supplies recent history. The dated market-wide endpoint is
+    # retained for older backfills beyond that short window, when available.
     def sse_day(day):
         observed_date = day.isoformat()
-        frame = fetch(ak.fund_etf_scale_sse, date=compact(day))
+        try:
+            frame = fetch(ak.fund_etf_scale_sse, date=compact(day))
+        except Exception as error:
+            missing = ', '.join(sorted(code for code in sse_codes if (observed_date, code) not in shares))
+            raise RuntimeError(f'SSE shares missing for {observed_date}: {missing}') from error
         return {
             (observed_date, str(row['基金代码'])): decimal(row['基金份额'])
             for row in frame.to_dict('records')
             if str(row['基金代码']) in sse_codes and str(row['统计日期'])[:10] == observed_date
+            and (observed_date, str(row['基金代码'])) not in shares
         }
 
     missing_sse = [day for day in history if any((day.isoformat(), code) not in shares for code in sse_codes)]
@@ -122,6 +190,7 @@ def main():
             navs[str(record['净值日期'])[:10], code] = record['单位净值']
 
     snapshot = build_snapshot(previous, sessions, shares, navs)
+    snapshot['sse_feed'] = SSE_FEED_VERSION
     # Require a complete date-by-fund matrix before replacing the published snapshot.
     snapshot['history'] = {
         'dates': history_dates,
