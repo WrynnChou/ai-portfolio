@@ -20,3 +20,7 @@
 回合播报同样使用 Alan。音色保留原始音高与语速，通过意群间的停顿控制节奏。
 
 模型及运行程序来源见 [Wan 视频模型](https://huggingface.co/QuantStack/Wan2.2-TI2V-5B-GGUF)、[文本编码器](https://huggingface.co/city96/umt5-xxl-encoder-gguf) 及 [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp)。
+
+### 接绳动作修订
+
+6.75 秒起用 104 帧展示手掌张开、绳落掌心、四指收拢和拇指锁紧。手势参考保存在 hand-poses.png。随后的 94 帧让守钟人重心下沉、身体后仰，绳子随受力绷紧。动作由本地 Wan 模型在姿势引导下生成。回到双人镜头后，在补帧完成的画面上跟踪并合成两人的原画面部，以保留五官。全片 24 fps，沿用原混音和双语字幕时间轴。
